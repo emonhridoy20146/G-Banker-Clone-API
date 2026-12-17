@@ -1,4 +1,4 @@
-/** Bangladesh divisions and districts. Upazilas, unions and villages are added by the organisation. */
+/** Bangladesh divisions and districts. Upazilas are in upazilas.ts; unions and villages are added by the organisation. */
 export const BD_DIVISIONS: Record<string, string[]> = {
   Barishal: ['Barguna', 'Barishal', 'Bhola', 'Jhalokathi', 'Patuakhali', 'Pirojpur'],
   Chattogram: ['Bandarban', 'Brahmanbaria', 'Chandpur', 'Chattogram', 'Cumilla', "Cox's Bazar", 'Feni', 'Khagrachhari', 'Lakshmipur', 'Noakhali', 'Rangamati'],

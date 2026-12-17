@@ -8,6 +8,8 @@ import {
   memberLegacyDetails, memberOtherInfos, members, offices, passbookRegisters, passbookStocks, products, savingsAccounts,
 } from '../db/schema/index.js';
 import { openDay, requireOpenDay } from '../lib/businessDay.js';
+import { today as calendarToday } from '../lib/dates.js';
+import { recoverable } from './finance/loan.service.js';
 import { ctxOf, type Ctx } from '../lib/context.js';
 import { nextCounter } from '../lib/counters.js';
 import { attach, buildCrud } from '../lib/crud.js';
@@ -118,10 +120,30 @@ function nestAddresses(row: Row): Row {
   return { ...rest, ...nested };
 }
 
+const FEE_KEYS = ['admissionFee', 'passbookFee', 'loanFormFee'] as const;
+
+/** Fees of each member category in the rows, so a pending member shows the fees its approval will propose. */
+async function categoryFees(rows: Row[]): Promise<Map<number, Row>> {
+  const ids = [...new Set(rows.filter((r) => r.status === 'pending' && r.categoryId).map((r) => Number(r.categoryId)))];
+  if (!ids.length) return new Map();
+  const cats = await db
+    .select({ id: memberCategories.id, admissionFee: memberCategories.admissionFee, passbookFee: memberCategories.passbookFee, loanFormFee: memberCategories.loanFormFee })
+    .from(memberCategories)
+    .where(inArray(memberCategories.id, ids));
+  return new Map(cats.map((c) => [c.id, c as Row]));
+}
+
+const feesOf = (row: Row, fees: Map<number, Row>): Row => {
+  const cat = row.status === 'pending' ? fees.get(Number(row.categoryId)) : undefined;
+  return cat ? Object.fromEntries(FEE_KEYS.map((k) => [k, cat[k] ?? row[k]])) : {};
+};
+
 async function presentMembers(rows: Row[]): Promise<Row[]> {
   const urls = await fileUrls(rows.flatMap((r) => [r.photoFileId, r.thumbFileId, r.signatureFileId] as Array<number | null>));
+  const fees = await categoryFees(rows);
   return rows.map((r) => ({
     ...nestAddresses(r),
+    ...feesOf(r, fees),
     photoUrl: urls.get(r.photoFileId as number) ?? null,
     thumbUrl: urls.get(r.thumbFileId as number) ?? null,
     signatureUrl: urls.get(r.signatureFileId as number) ?? null,
@@ -226,14 +248,24 @@ membersRouter.get('/:id/summary', async (req, res) => {
   const loanRows = await db.select().from(loans).where(and(eq(loans.memberId, member.id), inArray(loans.status, ['approved', 'disbursed']))).orderBy(asc(loans.id));
   const savingRows = await db.select().from(savingsAccounts).where(and(eq(savingsAccounts.memberId, member.id), eq(savingsAccounts.status, 'active'))).orderBy(asc(savingsAccounts.id));
   const withProduct = { product: { fk: 'productId', table: products as PgTable } };
+  const day = await openDay(db, member.officeId);
+  const due = await recoverable(db, loanRows.filter((l) => l.status === 'disbursed').map((l) => l.id), day?.businessDate ?? calendarToday());
   res.json({
     data: {
       member: presented,
-      loans: (await attach(loanRows as Row[], withProduct)).map((l) => ({
-        ...l,
-        principalBalance: m(D(l.principalAmount as string).minus(l.principalPaid as string)),
-        scBalance: m(D(l.scTotal as string).minus(l.scPaid as string).minus(l.rebateAmount as string)),
-      })),
+      loans: (await attach(loanRows as Row[], withProduct)).map((l) => {
+        const d = due.get(Number(l.id));
+        return {
+          ...l,
+          principalBalance: m(D(l.principalAmount as string).minus(l.principalPaid as string)),
+          scBalance: m(D(l.scTotal as string).minus(l.scPaid as string).minus(l.rebateAmount as string)),
+          installmentNo: d?.installmentNo ?? l.installmentsPaid,
+          dueLoan: m(d?.principal ?? 0),
+          dueSc: m(d?.sc ?? 0),
+          // No late-payment fine rule exists in the reference screens, so the fine due is always zero; finePaid holds what was taken.
+          fine: m(0),
+        };
+      }),
       savingsAccounts: await attach(savingRows as Row[], withProduct),
     },
   });

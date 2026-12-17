@@ -161,6 +161,9 @@ describe('day end and books', () => {
     expect(saved.status).toBe(OK);
     const after = rowsOf(await api.get(`/collections/loan-sheet?centerId=${centerId}`)).find((r) => Number(r.loanId) === loanId);
     expect(money(after?.principalBalance)).toBeCloseTo(Number(LOAN_AMOUNT) - money(row?.dueLoan));
+    const grid = rowsOf(await api.get(`/collections?centerId=${centerId}`)).find((r) => Number(r.loanId) === loanId);
+    expect(grid?.source).toBe('sheet');
+    expect(grid?.editable).toBe(false);
   });
 
   it('refuses to collect more than the loan balance', async () => {

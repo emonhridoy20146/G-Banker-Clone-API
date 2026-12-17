@@ -6,6 +6,7 @@ import { db, pool } from './client.js';
 import * as s from './schema/index.js';
 import { ACCOUNT_EVENTS, CHART } from './seed-data/accounts.js';
 import { BD_DIVISIONS } from './seed-data/geo.js';
+import { BD_UPAZILAS } from './seed-data/upazilas.js';
 import { LOOKUPS } from './seed-data/lookups.js';
 
 export interface SeedOptions {
@@ -61,6 +62,15 @@ export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adm
       await db.insert(s.geoDistricts).values(districts.map((name) => ({ name, divisionId: (div as { id: number }).id })));
     }
   }
+
+  // Upazilas are added to every district that has none yet, so older databases get them on the next seed.
+  await db.execute(sql`
+    insert into geo_upazilas (name, district_id)
+    select u.name, d.id
+    from jsonb_each(${JSON.stringify(BD_UPAZILAS)}::jsonb) as list(district, names)
+    cross join lateral jsonb_array_elements_text(list.names) as u(name)
+    join geo_districts d on d.name = list.district
+    where not exists (select 1 from geo_upazilas x where x.district_id = d.id)`);
 
   // ---- lookups (system rows: org_id null) ----
   for (const [type, items] of Object.entries(LOOKUPS)) {

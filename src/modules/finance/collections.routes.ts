@@ -260,6 +260,9 @@ collectionsRouter.get('/member/:memberId', canMember, async (req, res) => {
   });
 });
 
+/** The lower grid shows every collection of the day: member-wise entries (editable here) and samity sheet entries (edited on their sheet). */
+const GRID_SOURCES = ['member', 'sheet'];
+
 // Today's member-wise entries (the lower grid).
 collectionsRouter.get('/', canMember, async (req, res) => {
   const ctx = ctxOf(req);
@@ -282,7 +285,7 @@ collectionsRouter.get('/', canMember, async (req, res) => {
     .innerJoin(members, eq(members.id, loanTransactions.memberId))
     .innerJoin(centers, eq(centers.id, loanTransactions.centerId))
     .innerJoin(products, eq(products.id, loans.productId))
-    .where(and(eq(loanTransactions.officeId, ctx.officeId), eq(loanTransactions.businessDate, day.businessDate), eq(loanTransactions.source, 'member'), ...filt(loanTransactions.memberId, loanTransactions.centerId)))
+    .where(and(eq(loanTransactions.officeId, ctx.officeId), eq(loanTransactions.businessDate, day.businessDate), inArray(loanTransactions.source, GRID_SOURCES), ...filt(loanTransactions.memberId, loanTransactions.centerId)))
     .orderBy(asc(loanTransactions.id));
   const savRows = await db
     .select({ trx: savingsTransactions, memberCode: members.code, memberName: members.name, centerCode: centers.code, productCode: products.code })
@@ -291,11 +294,11 @@ collectionsRouter.get('/', canMember, async (req, res) => {
     .innerJoin(members, eq(members.id, savingsTransactions.memberId))
     .innerJoin(centers, eq(centers.id, savingsTransactions.centerId))
     .innerJoin(products, eq(products.id, savingsAccounts.productId))
-    .where(and(eq(savingsTransactions.officeId, ctx.officeId), eq(savingsTransactions.businessDate, day.businessDate), eq(savingsTransactions.source, 'member'), ...filt(savingsTransactions.memberId as never, savingsTransactions.centerId as never)))
+    .where(and(eq(savingsTransactions.officeId, ctx.officeId), eq(savingsTransactions.businessDate, day.businessDate), inArray(savingsTransactions.source, GRID_SOURCES), ...filt(savingsTransactions.memberId as never, savingsTransactions.centerId as never)))
     .orderBy(asc(savingsTransactions.id));
   const data = [
-    ...loanRows.map(({ trx, ...r }) => ({ id: `loan-${trx.id}`, type: 'loan', loanId: trx.loanId, memberId: trx.memberId, samityCode: r.centerCode, ...r, totalPaid: trx.total, loanPaid: trx.principal, scPaid: trx.serviceCharge, deposit: '0.00', withdrawal: '0.00' })),
-    ...savRows.map(({ trx, ...r }) => ({ id: `savings-${trx.id}`, type: 'savings', savingsAccountId: trx.savingsAccountId, memberId: trx.memberId, samityCode: r.centerCode, ...r, totalPaid: '0.00', loanPaid: '0.00', scPaid: '0.00', deposit: trx.deposit, withdrawal: trx.withdrawal })),
+    ...loanRows.map(({ trx, ...r }) => ({ id: `loan-${trx.id}`, type: 'loan', source: trx.source, editable: trx.source === 'member', loanId: trx.loanId, memberId: trx.memberId, samityCode: r.centerCode, ...r, totalPaid: trx.total, loanPaid: trx.principal, scPaid: trx.serviceCharge, deposit: '0.00', withdrawal: '0.00' })),
+    ...savRows.map(({ trx, ...r }) => ({ id: `savings-${trx.id}`, type: 'savings', source: trx.source, editable: trx.source === 'member', savingsAccountId: trx.savingsAccountId, memberId: trx.memberId, samityCode: r.centerCode, ...r, totalPaid: '0.00', loanPaid: '0.00', scPaid: '0.00', deposit: trx.deposit, withdrawal: trx.withdrawal })),
   ];
   const totalPaid = sum(data.map((d) => d.totalPaid));
   const totalDeposit = sum(data.map((d) => d.deposit));

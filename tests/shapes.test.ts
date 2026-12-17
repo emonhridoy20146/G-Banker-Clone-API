@@ -1,7 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { adminAtBranch, CREATED, OK, rowsOf, type Client } from './helpers.js';
+import { adminAtBranch, CREATED, OK, rowsOf, type Client, type Loose } from './helpers.js';
 
 const FRIDAY = 5;
+/** A Tuesday; used only when no earlier test file has left a work day open. */
+const FALLBACK_DAY = '2026-12-01';
+const LOAN_AMOUNT = '3000.00';
+
+let pendingMemberId = 0;
 const NEW_LOGIN = 'shape.check';
 const NEW_LOGIN_SECRET = 'Shape@Check9';
 
@@ -9,6 +14,8 @@ let api: Client;
 
 beforeAll(async () => {
   ({ api } = await adminAtBranch());
+  const status = await api.get('/process/status');
+  if (String(status.body.data?.status) !== 'open') await api.post('/process/day-start', { businessDate: FALLBACK_DAY });
 });
 
 describe('response shapes the web app relies on', () => {
@@ -51,5 +58,38 @@ describe('response shapes the web app relies on', () => {
     const reply = await api.get('/vouchers?all=true');
     expect(reply.status).toBe(OK);
     rowsOf(reply).forEach((row) => expect(['cash', 'bank', 'journal']).toContain(String(row.transactionType)));
+  });
+
+  it('has upazilas under every seeded district', async () => {
+    const districts = rowsOf(await api.get('/geo/districts?q=a'));
+    const dhaka = districts.find((d) => String(d.name) === 'Dhaka');
+    const upazilas = rowsOf(await api.get(`/geo/upazilas?districtId=${String(dhaka?.id)}`));
+    expect(upazilas.map((u) => String(u.name))).toContain('Savar');
+  });
+
+  it("proposes the category's fees for a pending member", async () => {
+    const category = rowsOf(await api.get('/member-categories?all=true'))[0];
+    const centerId = Number(rowsOf(await api.get('/centers?all=true'))[0]?.id);
+    const created = await api.post('/members', {
+      centerId, categoryId: Number(category?.id), name: 'Fee Check', fatherName: 'Father', motherName: 'Mother', birthDate: '1991-02-02', gender: 'F',
+      phone: '01700000004', presentAddress: { details: 'Mill road' }, sameAsPresent: true,
+    });
+    expect(created.status).toBe(CREATED);
+    const pending = await api.get(`/members/${String(created.body.data?.id)}`);
+    expect(pending.body.data?.admissionFee).toBe(category?.admissionFee);
+    expect(pending.body.data?.loanFormFee).toBe(category?.loanFormFee);
+    pendingMemberId = Number(created.body.data?.id);
+  });
+
+  it('gives the due figures of each loan in the member summary', async () => {
+    expect((await api.post(`/members/${pendingMemberId}/approve`, {})).status).toBe(OK);
+    const product = rowsOf(await api.get('/products?all=true')).find((p) => String(p.productType) === 'loan');
+    const proposal = await api.post('/loans', { memberId: pendingMemberId, productId: Number(product?.id), appliedAmount: LOAN_AMOUNT, transType: 'cash' });
+    const loanId = Number(proposal.body.data?.id);
+    await api.post(`/loans/${loanId}/approve`, { approvedAmount: LOAN_AMOUNT });
+    expect(String((await api.post(`/loans/${loanId}/disburse`, {})).body.data?.status)).toBe('disbursed');
+    const summary = await api.get(`/members/${pendingMemberId}/summary`);
+    const loan = (summary.body.data?.loans as Loose[] | undefined)?.[0];
+    ['fine', 'installmentNo', 'dueLoan', 'dueSc'].forEach((key) => expect(loan).toHaveProperty(key));
   });
 });
