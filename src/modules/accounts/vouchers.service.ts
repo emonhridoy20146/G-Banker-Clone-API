@@ -49,17 +49,16 @@ async function prepareLines(tx: DbOrTx, input: VoucherInput): Promise<Array<{ ac
     .map((l) => ({ accountId: l.accountId, debit: m(l.debit ?? 0), credit: m(l.credit ?? 0), narration: l.narration ?? null }))
     .filter((l) => !(D(l.debit).isZero() && D(l.credit).isZero()));
   if (!lines.length) throw fieldError('lines', 'Add at least one line');
-  for (const [i, l] of lines.entries()) {
-    if (!D(l.debit).isZero() && !D(l.credit).isZero()) throw fieldError(`lines.${i}`, 'A line is either debit or credit');
-  }
+  const twoSided = lines.findIndex((l) => !D(l.debit).isZero() && !D(l.credit).isZero());
+  if (twoSided >= 0) throw fieldError(`lines.${twoSided}`, 'A line is either debit or credit');
   const ids = [...new Set(lines.map((l) => l.accountId))];
   const found = await tx.select().from(accCharts).where(and(eq(accCharts.orgId, input.orgId), inArray(accCharts.id, ids)));
   const byId = new Map(found.map((a) => [a.id, a]));
-  for (const [i, l] of lines.entries()) {
+  lines.forEach((l, i) => {
     const acc = byId.get(l.accountId);
     if (!acc) throw fieldError(`lines.${i}.accountId`, 'Account not found');
     if (!acc.isTransaction || !acc.isActive) throw fieldError(`lines.${i}.accountId`, `${acc.code} - ${acc.name} is not a transaction account`);
-  }
+  });
   const debit = sum(lines.map((l) => l.debit));
   const credit = sum(lines.map((l) => l.credit));
   if (!debit.eq(credit)) throw rule('VOUCHER_NOT_BALANCED', `Debit (${m(debit)}) and credit (${m(credit)}) are not equal`);
@@ -87,7 +86,8 @@ export async function withContraLine(tx: DbOrTx, input: VoucherInput): Promise<V
 const sideOf = (lines: VoucherLineInput[]): string => {
   const hasDebit = lines.some((l) => !D(l.debit ?? 0).isZero());
   const hasCredit = lines.some((l) => !D(l.credit ?? 0).isZero());
-  return hasDebit && hasCredit ? 'journal' : hasDebit ? 'debit' : 'credit';
+  if (hasDebit && hasCredit) return 'journal';
+  return hasDebit ? 'debit' : 'credit';
 };
 
 export async function createVoucher(tx: DbOrTx, input: VoucherInput) {

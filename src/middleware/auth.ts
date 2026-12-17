@@ -5,14 +5,17 @@ import { auditTrail, offices, roles } from '../db/schema/index.js';
 import { verifyAccessToken } from '../lib/auth.js';
 import { ctxOf, type Ctx } from '../lib/context.js';
 import { forbidden, unauthenticated } from '../lib/errors.js';
+import { HTTP_BAD_REQUEST } from '../lib/http.js';
 import { effectivePermissions, officeScope } from '../lib/permissions.js';
 
+const ROLE_CACHE_MS = 30_000;
+const BEARER = 'Bearer ';
 const roleCache = new Map<number, { at: number; isSuperAdmin: boolean }>();
 const officeLevelCache = new Map<number, number>();
 
 async function isSuperAdmin(roleId: number): Promise<boolean> {
   const hit = roleCache.get(roleId);
-  if (hit && Date.now() - hit.at < 30_000) return hit.isSuperAdmin;
+  if (hit && Date.now() - hit.at < ROLE_CACHE_MS) return hit.isSuperAdmin;
   const [role] = await db.select({ isSuperAdmin: roles.isSuperAdmin }).from(roles).where(eq(roles.id, roleId));
   roleCache.set(roleId, { at: Date.now(), isSuperAdmin: !!role?.isSuperAdmin });
   return !!role?.isSuperAdmin;
@@ -32,7 +35,7 @@ export const authenticate =
   (opts: { allowNoOffice?: boolean } = {}): RequestHandler =>
   async (req: Request, _res: Response, next: NextFunction) => {
     const header = req.headers.authorization ?? '';
-    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+    const token = header.startsWith(BEARER) ? header.slice(BEARER.length) : '';
     if (!token) throw unauthenticated();
     const claims = verifyAccessToken(token);
     if (claims.office == null && !opts.allowNoOffice) throw forbidden('Select an office first');
@@ -49,9 +52,18 @@ export const authenticate =
       permissions: await effectivePermissions(claims.org, claims.role),
       ip: req.ip,
     };
-    req.ctx = ctx;
+    Object.assign(req, { ctx });
     next();
   };
+
+/** Writes one audit trail row; a failed audit write must never turn a saved change into an error. */
+async function recordAudit(values: typeof auditTrail.$inferInsert): Promise<void> {
+  try {
+    await db.insert(auditTrail).values(values);
+  } catch {
+    // The change itself is already committed; losing one audit row is preferable to a misleading error.
+  }
+}
 
 const WRITE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const ACTION: Record<string, string> = { POST: 'create', PUT: 'update', PATCH: 'update', DELETE: 'delete' };
@@ -74,9 +86,8 @@ export const requireAccess =
       if (!levels.includes('full')) throw forbidden('This page is read-only for your role');
       const url = req.originalUrl;
       res.on('finish', () => {
-        if (res.statusCode >= 400) return;
-        db.insert(auditTrail)
-          .values({
+        if (res.statusCode >= HTTP_BAD_REQUEST) return;
+        void recordAudit({
             orgId: ctx.orgId,
             officeId: ctx.officeId || null,
             userId: ctx.userId,
@@ -86,8 +97,7 @@ export const requireAccess =
             requestType: req.method,
             url,
             detail: res.locals.auditDetail ?? null,
-          })
-          .catch(() => undefined);
+          });
       });
     }
     next();

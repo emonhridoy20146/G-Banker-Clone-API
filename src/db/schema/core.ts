@@ -1,6 +1,9 @@
 import { index, jsonb, pgTable, primaryKey, unique, uniqueIndex } from 'drizzle-orm/pg-core';
 import { audit, date, flag, id, int0, integer, ref, text } from './_helpers.js';
 
+/** Default first month of the fiscal year (July, as in Bangladesh). */
+const JULY = 7;
+
 export const organizations = pgTable('organizations', {
   id: id(),
   code: text('code').notNull().unique(),
@@ -12,7 +15,7 @@ export const organizations = pgTable('organizations', {
   email: text('email'),
   logoFileId: ref('logo_file_id'),
   currency: text('currency').notNull().default('BDT'),
-  fiscalYearStartMonth: integer('fiscal_year_start_month').notNull().default(7),
+  fiscalYearStartMonth: integer('fiscal_year_start_month').notNull().default(JULY),
   isActive: flag('is_active', true),
   ...audit(),
 });

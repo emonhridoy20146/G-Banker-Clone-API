@@ -13,7 +13,10 @@ export interface AccessClaims {
   name: string;
 }
 
-export const hashPassword = (plain: string): Promise<string> => bcrypt.hash(plain, 10);
+const BCRYPT_ROUNDS = 10;
+const REFRESH_TOKEN_BYTES = 48;
+const GCM_IV_BYTES = 12;
+export const hashPassword = (plain: string): Promise<string> => bcrypt.hash(plain, BCRYPT_ROUNDS);
 export const verifyPassword = (plain: string, hash: string): Promise<boolean> => bcrypt.compare(plain, hash);
 
 export const signAccessToken = (claims: AccessClaims): string =>
@@ -35,7 +38,7 @@ export const accessTtlSeconds = (): number => {
 
 /** Opaque refresh token: the raw value goes to the client, only its hash is stored. */
 export const newRefreshToken = (): { raw: string; hash: string } => {
-  const raw = randomBytes(48).toString('base64url');
+  const raw = randomBytes(REFRESH_TOKEN_BYTES).toString('base64url');
   return { raw, hash: hashToken(raw) };
 };
 export const hashToken = (raw: string): string => createHash('sha256').update(raw).digest('hex');
@@ -44,7 +47,7 @@ const secretsKey = (): Buffer => createHash('sha256').update(env.SECRETS_KEY).di
 
 /** AES-256-GCM for third-party secrets kept in the database (for example the SMS provider token). */
 export const encryptSecret = (plain: string): string => {
-  const iv = randomBytes(12);
+  const iv = randomBytes(GCM_IV_BYTES);
   const cipher = createCipheriv('aes-256-gcm', secretsKey(), iv);
   const enc = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
   return [iv, cipher.getAuthTag(), enc].map((b) => b.toString('base64url')).join('.');

@@ -12,6 +12,10 @@ import { autoSchema, zOptId } from '../lib/zod.js';
 import { requireAccess } from '../middleware/auth.js';
 
 // ---- Offices ----------------------------------------------------------------------------------------------
+/** Office levels: 1 head office / consolidation, 2 zone, 3 area, 4 branch. */
+const BRANCH_LEVEL = 4;
+const CENTER_CODE_DIGITS = 4;
+const PATH_KEYS = ['firstLevelId', 'secondLevelId', 'thirdLevelId'] as const;
 const STRUCTURE = ['level', 'parentId', 'firstLevelId', 'secondLevelId', 'thirdLevelId', 'fourthLevelId'];
 const officeSchema = autoSchema(offices, { omit: STRUCTURE }).extend({ parentId: zOptId.optional(), parentCode: z.string().trim().optional() });
 
@@ -44,15 +48,13 @@ const officesCrud = buildCrud({
       if (existingRoot) throw fieldError('parentCode', 'Parent Code is required');
       return { ...rest, parentCode: undefined, parentId: null, level: 1, isHeadOffice: true };
     }
-    if (parent.level >= 4) throw rule('INVALID_STATE', 'A branch office cannot have child offices');
+    if (parent.level >= BRANCH_LEVEL) throw rule('INVALID_STATE', 'A branch office cannot have child offices');
     return {
       ...rest,
       parentCode: undefined,
       parentId: parent.id,
       level: parent.level + 1,
-      firstLevelId: parent.level === 1 ? parent.id : parent.firstLevelId,
-      secondLevelId: parent.level === 2 ? parent.id : parent.secondLevelId,
-      thirdLevelId: parent.level === 3 ? parent.id : parent.thirdLevelId,
+      ...Object.fromEntries(PATH_KEYS.map((k, index) => [k, parent.level === index + 1 ? parent.id : parent[k]])),
     };
   },
   afterWrite: () => invalidateOffices(),
@@ -69,14 +71,16 @@ officesRouter.get('/tree', async (req, res) => {
     .orderBy(asc(offices.level), asc(offices.code));
   type Node = (typeof rows)[number] & { children: Node[] };
   const nodes = new Map<number, Node>(rows.map((r) => [r.id, { ...r, children: [] }]));
-  const roots: Node[] = [];
-  for (const n of nodes.values()) (n.parentId && nodes.get(n.parentId) ? (nodes.get(n.parentId) as Node).children : roots).push(n);
+  const all = [...nodes.values()];
+  const parentOf = (n: Node): Node | undefined => (n.parentId ? nodes.get(n.parentId) : undefined);
+  all.forEach((n) => parentOf(n)?.children.push(n));
+  const roots = all.filter((n) => !parentOf(n));
   res.json({ data: roots });
 });
 officesRouter.use(officesCrud.router());
 
 // ---- Samities (centers) -----------------------------------------------------------------------------------
-const centerCode = (n: number): string => String(n).padStart(4, '0');
+const centerCode = (n: number): string => String(n).padStart(CENTER_CODE_DIGITS, '0');
 
 export const centersCrud = buildCrud({
   table: centers,
@@ -95,7 +99,7 @@ export const centersCrud = buildCrud({
   beforeCreate: async (data, ctx, tx) => {
     const officeId = (data.officeId as number | undefined) ?? ctx.officeId;
     const [office] = await tx.select().from(offices).where(eq(offices.id, officeId));
-    if (office?.level !== 4) throw rule('INVALID_STATE', 'A samity can only be created in a branch office');
+    if (office?.level !== BRANCH_LEVEL) throw rule('INVALID_STATE', 'A samity can only be created in a branch office');
     return { officeId, code: centerCode(await nextCounter(tx, ctx.orgId, `center:${officeId}`, 'code')) };
   },
   beforeUpdate: (data) => {

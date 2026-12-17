@@ -1,18 +1,28 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
+const DEFAULT_PORT = 4000;
+const MIN_SECRET_LENGTH = 16;
+const DEFAULT_REFRESH_DAYS = 7;
+/**
+ * A Postgres connection string that asks for TLS.
+ * Example: "postgres://u:p@host/db?sslmode=require" matches; "postgres://u:p@localhost/db" does not.
+ * https://regex101.com/?regex=sslmode%3Drequire&testString=postgres%3A%2F%2Fu%3Ap%40host%2Fdb%3Fsslmode%3Drequire
+ */
+const SSL_REQUIRED = /sslmode=require/;
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().default(4000),
+  PORT: z.coerce.number().int().default(DEFAULT_PORT),
   APP_NAME: z.string().default('MicroFin Banker'),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   DATABASE_SSL: z.string().default('false'),
-  JWT_ACCESS_SECRET: z.string().min(16),
-  JWT_REFRESH_SECRET: z.string().min(16),
+  JWT_ACCESS_SECRET: z.string().min(MIN_SECRET_LENGTH),
+  JWT_REFRESH_SECRET: z.string().min(MIN_SECRET_LENGTH),
   JWT_ACCESS_TTL: z.string().default('15m'),
-  JWT_REFRESH_TTL_DAYS: z.coerce.number().int().default(7),
-  SECRETS_KEY: z.string().min(16),
+  JWT_REFRESH_TTL_DAYS: z.coerce.number().int().default(DEFAULT_REFRESH_DAYS),
+  SECRETS_KEY: z.string().min(MIN_SECRET_LENGTH),
   STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
   STORAGE_LOCAL_DIR: z.string().default('./uploads'),
   PUBLIC_URL: z.string().default('http://localhost:4000'),
@@ -38,5 +48,5 @@ export const env = {
   isProd: parsed.data.NODE_ENV === 'production',
   isTest: parsed.data.NODE_ENV === 'test',
   corsOrigins: parsed.data.CORS_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean),
-  databaseSsl: parsed.data.DATABASE_SSL === 'true' || /sslmode=require/.test(parsed.data.DATABASE_URL),
+  databaseSsl: parsed.data.DATABASE_SSL === 'true' || SSL_REQUIRED.test(parsed.data.DATABASE_URL),
 };

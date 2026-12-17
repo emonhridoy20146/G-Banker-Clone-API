@@ -5,12 +5,16 @@ export async function runMigrations(): Promise<void> {
   await migrate(db, { migrationsFolder: new URL('../../drizzle', import.meta.url).pathname });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  runMigrations()
-    .then(() => console.log('Migrations applied.'))
-    .catch((err) => {
-      console.error(err);
-      process.exitCode = 1;
-    })
-    .finally(() => pool.end());
+async function main(): Promise<void> {
+  try {
+    await runMigrations();
+    console.log('Migrations applied.');
+  } catch (err) {
+    console.error(err);
+    process.exitCode = 1;
+  } finally {
+    await pool.end();
+  }
 }
+
+if (import.meta.url === `file://${process.argv[1]}`) void main();

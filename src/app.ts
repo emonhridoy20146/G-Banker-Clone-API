@@ -12,8 +12,13 @@ import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { authRouter } from './modules/auth/routes.js';
 import { registerModules } from './modules/index.js';
 
+const logLevel = (): string => {
+  if (env.isTest) return 'silent';
+  return env.isProd ? 'info' : 'debug';
+};
+
 export const logger = pino({
-  level: env.isTest ? 'silent' : env.isProd ? 'info' : 'debug',
+  level: logLevel(),
   redact: ['req.headers.authorization', 'req.headers.cookie'],
   ...(env.isProd || env.isTest ? {} : { transport: { target: 'pino-pretty', options: { singleLine: true } } }),
 });

@@ -12,6 +12,15 @@ export interface Storage {
   remove(key: string): Promise<void>;
 }
 
+const SIGNED_URL_SECONDS = 3600;
+const KEY_RANDOM_BYTES = 16;
+/**
+ * One trailing slash at the end of a base URL, removed before a path is added.
+ * Example: "https://cdn.example.com/" becomes "https://cdn.example.com"; "https://cdn.example.com" is unchanged.
+ * https://regex101.com/?regex=%5C%2F%24&testString=https%3A%2F%2Fcdn.example.com%2F
+ */
+const TRAILING_SLASH = /\/$/;
+
 class LocalStorage implements Storage {
   constructor(private dir: string) {}
   async put(key: string, body: Buffer): Promise<void> {
@@ -20,7 +29,7 @@ class LocalStorage implements Storage {
     await writeFile(file, body);
   }
   async url(key: string): Promise<string> {
-    return `${env.PUBLIC_URL.replace(/\/$/, '')}/uploads/${key}`;
+    return `${env.PUBLIC_URL.replace(TRAILING_SLASH, '')}/uploads/${key}`;
   }
   async remove(key: string): Promise<void> {
     await unlink(path.join(this.dir, key)).catch(() => undefined);
@@ -46,8 +55,8 @@ class S3Storage implements Storage {
     await this.client.send(new PutObjectCommand({ Bucket: this.bucket, Key: key, Body: body, ContentType: mimeType }));
   }
   async url(key: string): Promise<string> {
-    if (env.S3_PUBLIC_URL) return `${env.S3_PUBLIC_URL.replace(/\/$/, '')}/${key}`;
-    return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.bucket, Key: key }), { expiresIn: 3600 });
+    if (env.S3_PUBLIC_URL) return `${env.S3_PUBLIC_URL.replace(TRAILING_SLASH, '')}/${key}`;
+    return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.bucket, Key: key }), { expiresIn: SIGNED_URL_SECONDS });
   }
   async remove(key: string): Promise<void> {
     await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
@@ -61,4 +70,4 @@ const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', '
 
 /** Unguessable object key: `<org>/<kind>/<yyyy>/<random>.<ext>`. */
 export const newStorageKey = (orgId: number, kind: string, mimeType: string): string =>
-  `${orgId}/${kind}/${new Date().getUTCFullYear()}/${randomBytes(16).toString('hex')}.${EXT[mimeType] ?? 'bin'}`;
+  `${orgId}/${kind}/${new Date().getUTCFullYear()}/${randomBytes(KEY_RANDOM_BYTES).toString('hex')}.${EXT[mimeType] ?? 'bin'}`;

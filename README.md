@@ -213,6 +213,7 @@ The to-do list of the backend. It is updated with every change.
 - [x] Automated tests (32, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, every report runs, response shapes the web app relies on, read-only role, loan calculation
 - [x] Response shapes aligned with the web app (settings list, `userName`, voucher `transactionType` / `receivedAt`, help links)
 - [x] Docs 03 and 04 updated to the final endpoints and copied to the Web repo
+- [x] Whole codebase passes the project's TypeScript pattern checks (no raw loops, switch, nested ternaries, magic numbers or parameter mutation; every regex documented)
 - [x] End-to-end run on a fresh database: day start → member → approval → savings → loan → disbursement → collections → vouchers → ledger → day end → corrections → transfers → month closing
 
 ### Remaining
@@ -225,4 +226,3 @@ The to-do list of the backend. It is updated with every change.
 - [ ] Live check of the S3 storage driver and the SMS gateway with real accounts
 - [ ] OpenAPI (Swagger) document generated from the contract
 - [ ] Docker image / deploy guide for the chosen host
-- [ ] Older source files still need a pass for the project's TypeScript pattern rules (no raw loops / switch / magic numbers); new files already follow them

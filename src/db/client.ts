@@ -6,10 +6,12 @@ import pg from 'pg';
 import { env } from '../config/env.js';
 import * as schema from './schema/index.js';
 
+const POOL_SIZE = 10;
+
 export const pool = new pg.Pool({
   connectionString: env.DATABASE_URL,
   ssl: env.databaseSsl ? { rejectUnauthorized: true } : undefined,
-  max: 10,
+  max: POOL_SIZE,
 });
 
 export const db = drizzle(pool, { schema });

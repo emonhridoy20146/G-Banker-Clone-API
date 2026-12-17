@@ -26,8 +26,11 @@ export const LOOKUPS: Record<string, Array<[string, string, string?]>> = {
 };
 
 /** Lists that never change; served by /lookups but not stored. */
+const DAYS_PER_WEEK = 7;
+/** The week list starts on Saturday (day 6 when Sunday is 0). */
+const SATURDAY = 6;
 export const FIXED_LOOKUPS: Record<string, Array<{ code: string; name: string }>> = {
-  weekdays: ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((name, i) => ({ code: String((i + 6) % 7), name })),
+  weekdays: ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map((name, i) => ({ code: String((i + SATURDAY) % DAYS_PER_WEEK), name })),
   'voucher-types': [{ code: 'CA', name: 'Cash' }, { code: 'BA', name: 'Bank' }, { code: 'JV', name: 'Journal' }],
   'transaction-types': [{ code: 'cash', name: 'Cash' }, { code: 'bank', name: 'Bank' }, { code: 'journal', name: 'Journal' }],
   'acc-categories': [{ code: 'asset', name: 'Asset' }, { code: 'liability', name: 'Liability' }, { code: 'income', name: 'Income' }, { code: 'expenditure', name: 'Expenditure' }],
