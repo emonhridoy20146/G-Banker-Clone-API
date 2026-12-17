@@ -8,6 +8,7 @@ import { ctxOf, type Ctx } from './context.js';
 import { forbidden, notFound } from './errors.js';
 import { HTTP_CREATED, HTTP_NO_CONTENT } from './http.js';
 import { likePattern } from './sql.js';
+import { documentBody } from '../openapi.js';
 
 type Row = Record<string, unknown>;
 type AnyTable = PgTable & Record<string, unknown>;
@@ -260,6 +261,8 @@ export function buildCrud<S extends z.ZodType>(opts: CrudOptions<S>) {
 
   function router(): Router {
     const r = Router();
+    documentBody(r, 'post', '/', opts.schema);
+    documentBody(r, 'put', '/:id', opts.updateSchema ?? opts.schema);
     r.use(requireAccess(opts.pageKeys, opts.readOnlyPageKeys, opts.publicRead));
     if (methods.has('list')) r.get('/', async (req, res) => void res.json(await list(ctxOf(req), parseListQuery(req))));
     if (methods.has('create')) r.post('/', async (req, res) => void res.status(HTTP_CREATED).json({ data: await create(ctxOf(req), req.body) }));

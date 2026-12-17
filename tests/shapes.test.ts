@@ -25,6 +25,8 @@ describe('response shapes the web app relies on', () => {
     const paths = (reply.body as { paths: Record<string, Record<string, unknown>> }).paths;
     expect(Object.keys(paths['/api/v1/write-offs/{loanId}/recoveries'] ?? {})).toEqual(['get', 'post']);
     expect(paths['/api/v1/members']?.get).toBeDefined();
+    const groupBody = JSON.stringify(paths['/api/v1/groups']?.post);
+    expect(groupBody).toContain('"formationDate"');
   });
 
   it('lists settings as key/value rows', async () => {

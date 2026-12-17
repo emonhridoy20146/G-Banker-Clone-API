@@ -219,7 +219,7 @@ The to-do list of the backend. It is updated with every change.
 - [x] Fixes from the web app run: pending members show their category's fees, member summary loans give due figures, today's collections grid includes samity sheet entries
 - [x] Response shapes aligned with the web app (settings list, `userName`, voucher `transactionType` / `receivedAt`, help links)
 - [x] Docs 03 and 04 updated to the final endpoints and copied to the Web repo
-- [x] OpenAPI 3.1 document generated from the mounted routes (`GET /api/v1/openapi.json`, `npm run openapi`)
+- [x] OpenAPI 3.1 document generated from the mounted routes (`GET /api/v1/openapi.json`, `npm run openapi`), with the fields of every CRUD create/update body
 - [x] Dockerfile, docker-compose.yml and deploy guide (docs/06)
 - [x] Bangla text in PDF exports: Noto Sans Bengali (SIL Open Font License, `assets/fonts/OFL.txt`) draws Bangla and Latin; XLSX keeps Bangla as is
 - [x] Whole codebase passes the project's TypeScript pattern checks (no raw loops, switch, nested ternaries, magic numbers or parameter mutation; every regex documented)
@@ -230,5 +230,5 @@ The to-do list of the backend. It is updated with every change.
 - [ ] Replace the 69 default report layouts with the real formats (regulatory POMIS / MRA statements first) once samples are available
 - [ ] Declining-balance service charge is implemented and unit-tested, but not yet checked against real figures of the reference system
 - [ ] Live check of the S3 storage driver and the SMS gateway with real accounts
-- [ ] Field-level request bodies in the OpenAPI document (paths, methods, auth and error envelopes are there; fields are in docs/04)
+- [ ] Field-level request bodies in the OpenAPI document for the 81 custom actions (approve, disburse, sheets, processes…); the 64 CRUD create/update bodies already list their fields, and docs/04 covers the rest
 - [ ] Build the Docker image on a machine with Docker and deploy to the chosen host (the production start path was run locally without Docker)

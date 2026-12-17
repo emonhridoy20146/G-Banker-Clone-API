@@ -191,7 +191,82 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "isTransaction": {
+                    "type": "boolean"
+                  },
+                  "nature": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "module": {
+                    "type": "string"
+                  },
+                  "officeLevel": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "noteId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isCash": {
+                    "type": "boolean"
+                  },
+                  "isBank": {
+                    "type": "boolean"
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "parentId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "parentCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
               }
             }
           }
@@ -445,7 +520,64 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "isTransaction": {
+                    "type": "boolean"
+                  },
+                  "nature": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "module": {
+                    "type": "string"
+                  },
+                  "officeLevel": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "noteId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isCash": {
+                    "type": "boolean"
+                  },
+                  "isBank": {
+                    "type": "boolean"
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
               }
             }
           }
@@ -748,7 +880,25 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "noteNo": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "noteNo",
+                  "name"
+                ]
               }
             }
           }
@@ -1002,7 +1152,25 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "noteNo": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "noteNo",
+                  "name"
+                ]
               }
             }
           }
@@ -1312,7 +1480,41 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "roleId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "productId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "maxAmount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "roleId"
+                ]
               }
             }
           }
@@ -1566,7 +1768,41 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "roleId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "productId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "maxAmount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "roleId"
+                ]
               }
             }
           }
@@ -2789,7 +3025,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name"
+                ]
               }
             }
           }
@@ -3043,7 +3289,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name"
+                ]
               }
             }
           }
@@ -3198,7 +3454,55 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "budgetType": {
+                    "default": "financial",
+                    "type": "string",
+                    "enum": [
+                      "financial",
+                      "program"
+                    ]
+                  },
+                  "budgetYear": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "budgetDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "accountId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "budgetYear",
+                  "accountId"
+                ]
               }
             }
           }
@@ -3452,7 +3756,55 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "budgetType": {
+                    "default": "financial",
+                    "type": "string",
+                    "enum": [
+                      "financial",
+                      "program"
+                    ]
+                  },
+                  "budgetYear": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "budgetDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "accountId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "budgetYear",
+                  "accountId"
+                ]
               }
             }
           }
@@ -3762,7 +4114,217 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "centerType": {
+                    "type": "string"
+                  },
+                  "samityType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "collectionType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "locationId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "employeeId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "collectionDay": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "collectionDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "openingDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "centerTime": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{2}:\\d{2}(:\\d{2})?$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "categoryId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "countryId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "divisionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "districtId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "upazilaId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "unionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "villageId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "zipCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "address": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "centerChief": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "assoCenterChief": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "panelMember": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "name"
+                ]
               }
             }
           }
@@ -4016,7 +4578,217 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "centerType": {
+                    "type": "string"
+                  },
+                  "samityType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "collectionType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "locationId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "employeeId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "collectionDay": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "collectionDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "openingDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "centerTime": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{2}:\\d{2}(:\\d{2})?$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "type": "string"
+                  },
+                  "categoryId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "countryId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "divisionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "districtId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "upazilaId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "unionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "villageId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "zipCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "address": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "centerChief": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "assoCenterChief": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "panelMember": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "name"
+                ]
               }
             }
           }
@@ -6129,7 +6901,84 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "accountId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "reconPurposeCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "voucherType": {
+                    "type": "string",
+                    "enum": [
+                      "debit",
+                      "credit",
+                      "Debit",
+                      "Credit"
+                    ]
+                  },
+                  "voucherNo": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reference": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "debit": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "credit": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "narration": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "aisDate": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "accountId",
+                  "voucherType",
+                  "aisDate"
+                ]
               }
             }
           }
@@ -6383,7 +7232,84 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "accountId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "reconPurposeCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "voucherType": {
+                    "type": "string",
+                    "enum": [
+                      "debit",
+                      "credit",
+                      "Debit",
+                      "Credit"
+                    ]
+                  },
+                  "voucherNo": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reference": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "debit": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "credit": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "narration": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "aisDate": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "accountId",
+                  "voucherType",
+                  "aisDate"
+                ]
               }
             }
           }
@@ -6538,7 +7464,172 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "centerId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "productId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reportItem": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "investorId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "gender": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "noOfLoanee": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "noOfLoan": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "uptoDisbursement": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "uptoRecovery": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "uptoAdmission": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "uptoDropout": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "uptoFullyRepaid": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "uptoDeposit": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "uptoInterest": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "uptoWithdrawal": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "writeOffLoan": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "writeOffInterest": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "misDate": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "misDate"
+                ]
               }
             }
           }
@@ -6792,7 +7883,172 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "centerId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "productId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reportItem": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "investorId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "gender": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "noOfLoanee": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "noOfLoan": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "uptoDisbursement": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "uptoRecovery": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "uptoAdmission": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "uptoDropout": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "uptoFullyRepaid": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "uptoDeposit": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "uptoInterest": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "uptoWithdrawal": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "writeOffLoan": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "writeOffInterest": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "misDate": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "misDate"
+                ]
               }
             }
           }
@@ -7021,7 +8277,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
               }
             }
           }
@@ -7275,7 +8546,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
               }
             }
           }
@@ -7740,7 +9026,96 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "nameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "designationId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "guardianName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "address": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "email": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "gender": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "birthDate": {
+                    "type": "string"
+                  },
+                  "joiningDate": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "default": "active",
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "inactive"
+                    ]
+                  },
+                  "releaseDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "code",
+                  "name",
+                  "address",
+                  "gender",
+                  "birthDate",
+                  "joiningDate"
+                ]
               }
             }
           }
@@ -7994,7 +9369,96 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "nameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "designationId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "guardianName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "address": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "email": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "gender": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "birthDate": {
+                    "type": "string"
+                  },
+                  "joiningDate": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "default": "active",
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "inactive"
+                    ]
+                  },
+                  "releaseDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "code",
+                  "name",
+                  "address",
+                  "gender",
+                  "birthDate",
+                  "joiningDate"
+                ]
               }
             }
           }
@@ -8149,7 +9613,57 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "memberId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "deathType": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "productId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "relation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "expiryName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "expireDate": {
+                    "type": "string"
+                  },
+                  "causeOfDeath": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "memberId",
+                  "deathType",
+                  "expireDate"
+                ]
               }
             }
           }
@@ -8403,7 +9917,57 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "memberId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "deathType": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "productId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "relation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "expiryName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "expireDate": {
+                    "type": "string"
+                  },
+                  "causeOfDeath": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "memberId",
+                  "deathType",
+                  "expireDate"
+                ]
               }
             }
           }
@@ -9411,7 +10975,30 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "formationDate": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "code",
+                  "formationDate"
+                ]
               }
             }
           }
@@ -9665,7 +11252,30 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "formationDate": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "code",
+                  "formationDate"
+                ]
               }
             }
           }
@@ -9930,7 +11540,39 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "holidayType": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "holidayDate": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "holidayType",
+                  "holidayDate"
+                ]
               }
             }
           }
@@ -10184,7 +11826,39 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "holidayType": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "holidayDate": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "holidayType",
+                  "holidayDate"
+                ]
               }
             }
           }
@@ -10577,7 +12251,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
               }
             }
           }
@@ -10831,7 +12520,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
               }
             }
           }
@@ -12522,7 +14226,73 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "shortName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "nameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "savingsProductCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "admissionFee": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "loanFormFee": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "passbookFee": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
               }
             }
           }
@@ -12776,7 +14546,73 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "shortName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "nameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "savingsProductCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "admissionFee": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "loanFormFee": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "passbookFee": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
               }
             }
           }
@@ -13160,7 +14996,454 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "centerId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "groupId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "categoryId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "oldCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "nameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "fatherName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "fatherNameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "motherName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "motherNameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "spouseName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "maritalStatus": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "nationalId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "smartCardNo": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "identTypeId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "otherIdNo": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "birthDate": {
+                    "type": "string"
+                  },
+                  "placeOfBirthId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "citizenship": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "gender": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "homeType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "education": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "familyMemberCount": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "email": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "phone": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "familyContactNo": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "referenceName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "coApplicantName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "occupation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "totalWealth": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "memberType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "tin": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "taxAmount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "usesMfs": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "transactionMedium": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "photoFileId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "thumbFileId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "signatureFileId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "presentAddress": {
+                    "type": "object",
+                    "properties": {
+                      "countryId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "divisionId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "districtId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "upazilaId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "unionId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "villageId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "zipCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "details": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "permanentAddress": {
+                    "type": "object",
+                    "properties": {
+                      "countryId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "divisionId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "districtId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "upazilaId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "unionId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "villageId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "zipCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "details": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "sameAsPresent": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "centerId",
+                  "categoryId",
+                  "name",
+                  "fatherName",
+                  "motherName",
+                  "birthDate",
+                  "gender",
+                  "phone",
+                  "presentAddress"
+                ]
               }
             }
           }
@@ -13414,7 +15697,457 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "centerId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "groupId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "categoryId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "oldCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "nameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "fatherName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "fatherNameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "motherName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "motherNameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "spouseName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "maritalStatus": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "nationalId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "smartCardNo": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "identTypeId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "otherIdNo": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "birthDate": {
+                    "type": "string"
+                  },
+                  "placeOfBirthId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "citizenship": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "gender": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "homeType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "education": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "familyMemberCount": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "email": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "phone": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "familyContactNo": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "referenceName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "coApplicantName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "occupation": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "totalWealth": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "memberType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "tin": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "taxAmount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "usesMfs": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "transactionMedium": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "photoFileId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "thumbFileId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "signatureFileId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "presentAddress": {
+                    "type": "object",
+                    "properties": {
+                      "countryId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "divisionId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "districtId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "upazilaId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "unionId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "villageId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "zipCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "details": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "permanentAddress": {
+                    "type": "object",
+                    "properties": {
+                      "countryId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "divisionId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "districtId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "upazilaId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "unionId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "villageId": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "zipCode": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "details": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    }
+                  },
+                  "sameAsPresent": {
+                    "type": "boolean"
+                  },
+                  "joiningDate": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "centerId",
+                  "categoryId",
+                  "name",
+                  "fatherName",
+                  "motherName",
+                  "birthDate",
+                  "gender",
+                  "phone",
+                  "presentAddress"
+                ]
               }
             }
           }
@@ -15099,7 +17832,48 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "memberId": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "productId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "remarks": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "memberId",
+                  "amount"
+                ]
               }
             }
           }
@@ -15353,7 +18127,48 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "memberId": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "productId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "amount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "remarks": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "memberId",
+                  "amount"
+                ]
               }
             }
           }
@@ -15508,7 +18323,47 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "mfiName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "licenseNo": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hoAddress": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hoEmail": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hoWebAddress": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hoPhone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "mfiName"
+                ]
               }
             }
           }
@@ -15762,7 +18617,47 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "mfiName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "licenseNo": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hoAddress": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hoEmail": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hoWebAddress": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "hoPhone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "mfiName"
+                ]
               }
             }
           }
@@ -15917,7 +18812,61 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "noOfClient": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "remittedAmount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "commission": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "linkedBank": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "remark": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "transactionDate": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "transactionDate"
+                ]
               }
             }
           }
@@ -16171,7 +19120,61 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "noOfClient": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "remittedAmount": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "commission": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "linkedBank": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "remark": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "transactionDate": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "transactionDate"
+                ]
               }
             }
           }
@@ -16326,7 +19329,123 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "trainingType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "trainingDate": {
+                    "type": "string"
+                  },
+                  "participants": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "courseName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "costGeneralFund": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "costMicroFinance": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "costDonation": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "otherCostSource1": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "costAmount1": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "otherCostSource2": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "costAmount2": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "otherCostSource3": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "costAmount3": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "trainingDate"
+                ]
               }
             }
           }
@@ -16580,7 +19699,123 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "trainingType": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "trainingDate": {
+                    "type": "string"
+                  },
+                  "participants": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "courseName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "costGeneralFund": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "costMicroFinance": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "costDonation": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "otherCostSource1": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "costAmount1": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "otherCostSource2": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "costAmount2": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "otherCostSource3": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "costAmount3": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "trainingDate"
+                ]
               }
             }
           }
@@ -16735,7 +19970,122 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "activityDate": {
+                    "type": "string"
+                  },
+                  "activityName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "surplusMicrofinance": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "surplusOther": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "ownFund": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "donation": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "otherSource": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "coveringArea": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "beneficiaries": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "duration": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "expenditure": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "surplusDeficit": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "activityDate"
+                ]
               }
             }
           }
@@ -16989,7 +20339,122 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "activityDate": {
+                    "type": "string"
+                  },
+                  "activityName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "surplusMicrofinance": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "surplusOther": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "ownFund": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "donation": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "otherSource": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "coveringArea": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "beneficiaries": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "duration": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "expenditure": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "surplusDeficit": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "activityDate"
+                ]
               }
             }
           }
@@ -17371,7 +20836,112 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "nameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "operationStartDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "location": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "address": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "postCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "unionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "email": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "investorId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isHeadOffice": {
+                    "type": "boolean"
+                  },
+                  "isProjectOffice": {
+                    "type": "boolean"
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "parentId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "parentCode": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
               }
             }
           }
@@ -17625,7 +21195,97 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "nameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "operationStartDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "location": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "address": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "postCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "unionId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "email": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "phone": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "investorId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isHeadOffice": {
+                    "type": "boolean"
+                  },
+                  "isProjectOffice": {
+                    "type": "boolean"
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
               }
             }
           }
@@ -17909,7 +21569,46 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "centerId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "memberId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "stockId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "passbookNo": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "issueDate": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "centerId",
+                  "memberId",
+                  "stockId",
+                  "passbookNo",
+                  "issueDate"
+                ]
               }
             }
           }
@@ -18163,7 +21862,46 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "centerId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "memberId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "stockId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "passbookNo": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "issueDate": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "centerId",
+                  "memberId",
+                  "stockId",
+                  "passbookNo",
+                  "issueDate"
+                ]
               }
             }
           }
@@ -18318,7 +22056,33 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "lotNo": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "startingNo": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "lotNo"
+                ]
               }
             }
           }
@@ -18491,7 +22255,33 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "lotNo": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "qty": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "startingNo": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "lotNo"
+                ]
               }
             }
           }
@@ -19853,7 +23643,41 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "productId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "event": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "debitAccountId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "creditAccountId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "event",
+                  "debitAccountId",
+                  "creditAccountId"
+                ]
               }
             }
           }
@@ -20107,7 +23931,41 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "productId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "event": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "debitAccountId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "creditAccountId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "event",
+                  "debitAccountId",
+                  "creditAccountId"
+                ]
               }
             }
           }
@@ -20262,7 +24120,190 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "fullName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "shortName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "nameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "productType": {
+                    "type": "string",
+                    "enum": [
+                      "loan",
+                      "savings"
+                    ]
+                  },
+                  "scRate": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "duration": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "mainProductCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "mainItemName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "loanInstallmentFactor": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "scInstallmentFactor": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "savingsInstallment": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "minLimit": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "maxLimit": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "scCalcMethod": {
+                    "default": "F",
+                    "type": "string",
+                    "enum": [
+                      "F",
+                      "D"
+                    ]
+                  },
+                  "paymentFrequency": {
+                    "default": "W",
+                    "type": "string",
+                    "enum": [
+                      "D",
+                      "W",
+                      "M"
+                    ]
+                  },
+                  "insuranceItemCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "insuranceItemRate": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "gracePeriod": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "subMainCategory": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "lateFeePercentage": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "code",
+                  "name",
+                  "productType"
+                ]
               }
             }
           }
@@ -20516,7 +24557,190 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "fullName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "shortName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "nameBn": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "productType": {
+                    "type": "string",
+                    "enum": [
+                      "loan",
+                      "savings"
+                    ]
+                  },
+                  "scRate": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "duration": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "mainProductCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "mainItemName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "loanInstallmentFactor": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "scInstallmentFactor": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "savingsInstallment": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "minLimit": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "maxLimit": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "scCalcMethod": {
+                    "default": "F",
+                    "type": "string",
+                    "enum": [
+                      "F",
+                      "D"
+                    ]
+                  },
+                  "paymentFrequency": {
+                    "default": "W",
+                    "type": "string",
+                    "enum": [
+                      "D",
+                      "W",
+                      "M"
+                    ]
+                  },
+                  "insuranceItemCode": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "insuranceItemRate": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "gracePeriod": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "subMainCategory": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "lateFeePercentage": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "code",
+                  "name",
+                  "productType"
+                ]
               }
             }
           }
@@ -20671,7 +24895,46 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "mainSector": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "mainSectorName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "subSector": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "subSectorName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
               }
             }
           }
@@ -20925,7 +25188,46 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "mainSector": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "mainSectorName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "subSector": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "subSectorName": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "code",
+                  "name"
+                ]
               }
             }
           }
@@ -21329,7 +25631,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name"
+                ]
               }
             }
           }
@@ -21583,7 +25895,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "name"
+                ]
               }
             }
           }
@@ -21738,7 +26060,122 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "centerId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "memberId": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "productId": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "savingsInstallment": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "refEmployeeId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "maturedDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "nominees": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "fatherName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "relation": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "address": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "allocation": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^-?\\d+(\\.\\d+)?$"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "memberId",
+                  "productId"
+                ]
               }
             }
           }
@@ -22082,7 +26519,122 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "centerId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "memberId": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "productId": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "savingsInstallment": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "refEmployeeId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "maturedDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "nominees": {
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "fatherName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "relation": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "address": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "allocation": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^-?\\d+(\\.\\d+)?$"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "memberId",
+                  "productId"
+                ]
               }
             }
           }
@@ -24374,7 +28926,64 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "particularId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "targetCurrentYear": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "target": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "targetDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "productId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "particularId"
+                ]
               }
             }
           }
@@ -24628,7 +29237,64 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "particularId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "targetCurrentYear": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "target": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^-?\\d+(\\.\\d+)?$"
+                      }
+                    ]
+                  },
+                  "targetDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "productId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId",
+                  "particularId"
+                ]
               }
             }
           }
@@ -24783,7 +29449,60 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "userName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "fullName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "email": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "roleId": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "employeeId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  },
+                  "confirmPassword": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "roleId",
+                  "password"
+                ]
               }
             }
           }
@@ -25037,7 +29756,59 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "userName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "fullName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "email": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "roleId": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "employeeId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  },
+                  "confirmPassword": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "roleId"
+                ]
               }
             }
           }
@@ -25942,7 +30713,87 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "programId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "workingArea": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "noOfUpazila": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "noOfMunicipality": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "noOfVillage": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "selfEmploymentMale": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "selfEmploymentFemale": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "paidEmploymentMale": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "paidEmploymentFemale": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "paidEmploymentOutsideMale": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "paidEmploymentOutsideFemale": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "entryDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId"
+                ]
               }
             }
           }
@@ -26196,7 +31047,87 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object"
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "officeId": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "programId": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "workingArea": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "noOfUpazila": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "noOfMunicipality": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "noOfVillage": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "selfEmploymentMale": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "selfEmploymentFemale": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "paidEmploymentMale": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "paidEmploymentFemale": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "paidEmploymentOutsideMale": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "paidEmploymentOutsideFemale": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "entryDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "officeId"
+                ]
               }
             }
           }

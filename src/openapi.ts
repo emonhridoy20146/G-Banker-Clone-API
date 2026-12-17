@@ -1,8 +1,10 @@
 import type { Application } from 'express';
+import { z } from 'zod';
 
 /**
  * Builds an OpenAPI 3.1 document from the routes that are actually mounted on the app.
- * Every path and method is listed; request bodies are described in docs/04-api-contract.md,
+ * Every path and method is listed. Bodies registered with documentBody (all CRUD resources) carry their fields;
+ * the rest are described in docs/04-api-contract.md,
  * and the shared envelopes (list, error, money) are given as components here.
  */
 
@@ -13,7 +15,18 @@ type Layer = {
   readonly handle: { readonly stack?: readonly Layer[] };
 };
 
-type Endpoint = { readonly path: string; readonly method: string };
+type Endpoint = { readonly path: string; readonly method: string; readonly body?: z.ZodType };
+
+/** Request body schemas, per router, keyed by "method path" as the router mounts them. */
+const BODIES = new WeakMap<object, Map<string, z.ZodType>>();
+
+/** Records the body schema of a route so the OpenAPI document can show its fields. */
+export function documentBody(router: object, method: string, path: string, schema: z.ZodType): void {
+  const known = BODIES.get(router) ?? new Map<string, z.ZodType>();
+  BODIES.set(router, known.set(`${method} ${path}`, schema));
+}
+
+const bodyOf = (owner: object, method: string, path: string): z.ZodType | undefined => BODIES.get(owner)?.get(`${method} ${path}`);
 
 const API_PREFIX = '/api/v1';
 const PUBLIC_PATHS: ReadonlySet<string> = new Set([
@@ -25,17 +38,30 @@ const joinPath = (base: string, part: string): string => `${base}${part === '/' 
 
 const mountPath = (layer: Layer): string => (typeof layer.rawPath === 'string' ? layer.rawPath : '');
 
-const collect = (stack: readonly Layer[], base: string): Endpoint[] =>
+const collect = (owner: object, stack: readonly Layer[], base: string): Endpoint[] =>
   stack.flatMap((layer): Endpoint[] => {
-    if (layer.route) {
-      const path = joinPath(base, layer.route.path);
-      return Object.keys(layer.route.methods)
+    const route = layer.route;
+    if (route) {
+      const path = joinPath(base, route.path);
+      return Object.keys(route.methods)
         .filter((method) => !IGNORED_METHODS.has(method))
-        .map((method) => ({ path, method }));
+        .map((method) => ({ path, method, body: bodyOf(owner, method, route.path) }));
     }
-    if (layer.name === 'router' && layer.handle.stack) return collect(layer.handle.stack, joinPath(base, mountPath(layer)));
+    if (layer.name === 'router' && layer.handle.stack) return collect(layer.handle, layer.handle.stack, joinPath(base, mountPath(layer)));
     return [];
   });
+
+const GENERIC_BODY = { type: 'object' };
+
+/** JSON Schema of a request body; schemas with parts JSON Schema cannot express fall back to a plain object. */
+const jsonSchemaOf = (schema: z.ZodType | undefined): object => {
+  if (!schema) return GENERIC_BODY;
+  try {
+    return z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' });
+  } catch {
+    return GENERIC_BODY;
+  }
+};
 
 /**
  * An Express path parameter. Example: matches ":id" in "/loans/:id/approve"; "/loans/12" has no match.
@@ -67,7 +93,7 @@ const operation = (endpoint: Endpoint): object => {
     operationId: `${endpoint.method}${toOpenApiPath(endpoint.path).slice(API_PREFIX.length).replace(BRACES, '')}`,
     parameters: paramNames(endpoint.path).map((name) => ({ name, in: 'path', required: true, schema: { type: 'string' } })),
     ...(['post', 'put', 'patch'].includes(endpoint.method)
-      ? { requestBody: { content: { 'application/json': { schema: { type: 'object' } } } } }
+      ? { requestBody: { content: { 'application/json': { schema: jsonSchemaOf(endpoint.body) } } } }
       : {}),
     ...(isPublic ? { security: [] } : {}),
     responses: {
@@ -118,8 +144,8 @@ const COMPONENTS = {
 
 /** Lists the mounted endpoints of the app, sorted by path then method. */
 export function listEndpoints(app: Application): Endpoint[] {
-  const stack = (app as unknown as { router: { stack: readonly Layer[] } }).router.stack;
-  return collect(stack, '')
+  const router = (app as unknown as { router: { stack: readonly Layer[] } }).router;
+  return collect(router, router.stack, '')
     .filter((endpoint) => endpoint.path.startsWith(API_PREFIX))
     .sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
 }
