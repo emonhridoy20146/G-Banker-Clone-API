@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { adminAtBranch, BAD_REQUEST, CREATED, OK, rowsOf, ruleOf, type Client, type Loose } from './helpers.js';
+import { TEST_ENV } from './env.js';
+import { adminAtBranch, BAD_REQUEST, CREATED, OK, rowsOf, ruleOf, signIn, type Client, type Loose } from './helpers.js';
 
 /** A Tuesday; used only when no earlier test file has left a work day open. */
 const FALLBACK_DAY = '2026-12-01';
@@ -163,3 +164,26 @@ describe('year closing', () => {
     expect(ruleOf(await api.post('/process/year-closing', {}))).toBe('INVALID_STATE');
   });
 });
+
+describe('full year closing in an office without business', () => {
+  /** The financial year starts in July, so 30 June closes a year. A Tuesday. */
+  const YEAR_END = '2026-06-30';
+  const head = { officeId: HEAD_OFFICE_ID };
+
+  it('closes the last day and month, passes the pre-closing checks, then closes the year once', async () => {
+    const headApi = await signIn(String(TEST_ENV.SEED_ADMIN_USERNAME), String(TEST_ENV.SEED_ADMIN_PASSWORD), HEAD_OFFICE_ID);
+    expect((await headApi.post('/process/day-start', { ...head, businessDate: YEAR_END })).status).toBe(OK);
+    expect((await headApi.post('/process/auto-vouchers', head)).status).toBe(OK);
+    expect((await headApi.post('/process/post-to-ledger', head)).status).toBe(OK);
+    expect((await headApi.post('/process/day-end', head)).status).toBe(OK);
+    expect((await headApi.post('/process/month-closing', { ...head, processDate: YEAR_END })).status).toBe(OK);
+
+    expect(ruleOf(await headApi.post('/process/year-closing', { ...head, processDate: YEAR_END }))).toBe('INVALID_STATE');
+    const pre = await headApi.post('/process/pre-year-closing', { ...head, processDate: YEAR_END });
+    expect((pre.body.data?.details as Loose | undefined)?.ready).toBe(true);
+
+    expect((await headApi.post('/process/year-closing', { ...head, processDate: YEAR_END })).status).toBe(OK);
+    expect(ruleOf(await headApi.post('/process/year-closing', { ...head, processDate: YEAR_END }))).toBe('INVALID_STATE');
+  });
+});
+

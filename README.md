@@ -214,7 +214,7 @@ The to-do list of the backend. It is updated with every change.
 - [x] Reports: engine with JSON, XLSX and PDF output; all 177 reports run. 108 have layouts modelled on the reference; 69 use the default layouts listed above
 - [x] Security screens: users, roles, permissions, employee-office mapping, audit trail, five correction logs
 - [x] SMS: gateway config, single send, queue, bulk send, loan collection messages, log, summary; payment log
-- [x] Automated tests (52, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, write-off and recovery after write-off, account closing, category, samity, employee and disbursement (product) transfer, immature LTS closing, half-yearly savings interest (calculate and add once), year-closing readiness checks, member photo upload (and refusal of non-images), SMS queue, period-closing rules, every report runs, PDF export embeds the Bangla font, response shapes the web app relies on, read-only role, loan calculation
+- [x] Automated tests (53, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, write-off and recovery after write-off, account closing, category, samity, employee and disbursement (product) transfer, immature LTS closing, half-yearly savings interest (calculate and add once), year-closing readiness checks and a full year closing, member photo upload (and refusal of non-images), SMS queue, period-closing rules, every report runs, PDF export embeds the Bangla font, response shapes the web app relies on, read-only role, loan calculation
 - [x] Seed has all 495 upazilas of the 64 districts (added to older databases on the next `npm run db:seed`)
 - [x] Fixes from the web app run: pending members show their category's fees, member summary loans give due figures, today's collections grid includes samity sheet entries
 - [x] Response shapes aligned with the web app (settings list, `userName`, voucher `transactionType` / `receivedAt`, help links)
@@ -228,7 +228,6 @@ The to-do list of the backend. It is updated with every change.
 ### Remaining
 
 - [ ] Replace the 69 default report layouts with the real formats (regulatory POMIS / MRA statements first) once samples are available
-- [ ] Automated test of a full year closing (needs a year of closed months in the test data)
 - [ ] Declining-balance service charge is implemented and unit-tested, but not yet checked against real figures of the reference system
 - [ ] Live check of the S3 storage driver and the SMS gateway with real accounts
 - [ ] Field-level request bodies in the OpenAPI document (paths, methods, auth and error envelopes are there; fields are in docs/04)
