@@ -1,10 +1,27 @@
 # MicroFin Banker — API
 
 Backend of **MicroFin Banker** (placeholder product name), a micro-finance / micro-banking system for NGOs and
-co-operatives: offices and samities, members, savings, loans, daily collections, accounting, day/month/year
+co-operatives: offices and samities, members, savings, loans, daily collections, accounting, day / month / year
 processes, reports, role-based security, audit logs and SMS.
 
-The web frontend is a separate project: `g-banker-clone-web`.
+The web frontend is a separate project: `g-banker-clone-web`. This repository is only the REST API.
+
+- [Progress: what is done and what is left](#progress)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [How the system works](#how-the-system-works)
+- [Decisions made so far](#decisions-made-so-far)
+
+## Stack
+
+| Part | Choice |
+|---|---|
+| Runtime | Node.js 22, TypeScript (strict, ES modules) |
+| HTTP | Express 5, Zod validation, Helmet, CORS, Pino logs |
+| Database | PostgreSQL 15+ (Neon or any hosted Postgres) with Drizzle ORM and SQL migrations |
+| Auth | JWT access token (15 min) + rotating refresh token, bcrypt passwords, login lockout |
+| Files | Member photo / signature uploads to local disk or any S3-compatible storage (Cloudflare R2, AWS S3, Backblaze B2, MinIO). Only the file reference is stored in the database. |
+| Reports | JSON for the screen, plus XLSX (ExcelJS) and PDF (PDFKit) downloads |
 
 ## Documentation
 
@@ -17,9 +34,179 @@ The web frontend is a separate project: `g-banker-clone-web`.
 | [docs/05-reports-catalog.md](docs/05-reports-catalog.md) | All 177 reports with slugs and parameters |
 | [catalog/pages.json](catalog/pages.json), [catalog/reports.json](catalog/reports.json) | Machine-readable menu / permission catalog and report catalog |
 
+## Quick start
+
+You need Node.js 22+ and a PostgreSQL database.
+
+```bash
+npm install
+cp .env.example .env          # then edit .env (see Configuration)
+npm run db:migrate            # creates all tables
+npm run db:seed -- --demo     # first organisation, offices, admin user, chart of accounts, demo products
+npm run dev                   # http://localhost:4000/api/v1/health
+```
+
+Sign in with `POST /api/v1/auth/login` using `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` from `.env`, and change
+the password after the first login. `--demo` adds sample products, one employee, one samity and one group so the
+screens are not empty; leave it out for a clean production database. The seed can be run again safely.
+
+### Using Neon (cloud PostgreSQL)
+
+1. Create a project at neon.tech and copy the connection string from the dashboard.
+2. Put it in `.env` as `DATABASE_URL=postgres://…neon.tech/dbname?sslmode=require` and set `DATABASE_SSL=true`.
+3. Run `npm run db:migrate` and `npm run db:seed`. The first migration enables the `pg_trgm` extension (used for
+   member name search); Neon allows this.
+
+For the app, the pooled connection string (host containing `-pooler`) is the right one. Run migrations with the
+direct (non-pooled) string.
+
+### Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the API with reload on change |
+| `npm run build` / `npm start` | Compiles to `dist/` and runs the compiled server |
+| `npm run typecheck` | Type check only |
+| `npm test` | Automated tests (need a separate test database, see [Tests](#tests)) |
+| `npm run db:generate` | Creates a new migration after a schema change in `src/db/schema` |
+| `npm run db:migrate` | Applies pending migrations |
+| `npm run db:seed` | Seeds reference data (add `-- --demo` for sample data) |
+| `npm run catalog` | Rebuilds `catalog/*.json` and `docs/05-reports-catalog.md` from `scripts/build-catalog.mjs` |
+
+## Configuration
+
+All settings come from environment variables (`.env` in development). `.env.example` lists every one.
+
+| Variable | Meaning |
+|---|---|
+| `PORT`, `NODE_ENV` | Server port and mode |
+| `CORS_ORIGINS` | Comma-separated web origins allowed to call the API (the frontend URL) |
+| `DATABASE_URL`, `DATABASE_SSL` | PostgreSQL connection; set SSL to `true` for Neon and most hosted databases |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Long random strings (`openssl rand -hex 32`) |
+| `SECRETS_KEY` | Key that encrypts stored third-party secrets such as the SMS token |
+| `STORAGE_DRIVER` | `local` (folder `STORAGE_LOCAL_DIR`, served at `/uploads`) or `s3` |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_URL` | Settings of the S3-compatible bucket. With `S3_PUBLIC_URL` empty, short-lived signed URLs are returned. |
+| `PUBLIC_URL` | Public base URL of this API (file links with the local driver) |
+| `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`, `SEED_ORG_NAME` | First login and organisation created by the seed |
+
+Never commit `.env`. On a host with an ephemeral disk (most cloud app hosts) use `STORAGE_DRIVER=s3`, because
+files in a local folder are lost on redeploy.
+
+## Project layout
+
+```
+catalog/            pages.json (311 pages = menu + permission keys), reports.json (177 reports)
+docs/               analysis, page inventory, data model, API contract, reports catalog
+drizzle/            SQL migrations
+scripts/            build-catalog.mjs (source of the catalogs)
+src/
+  config/env.ts     validated environment
+  db/               Drizzle schema (schema/*), migrations runner, seed
+  lib/              errors, money, dates, permissions, generic CRUD builder, business-day helpers
+  middleware/       authentication, page permissions + audit trail, error handler
+  storage/          local and S3 file storage
+  modules/
+    auth/           login, refresh, office selection, menu
+    setup.ts        products, investors, purposes, designations, holidays, ceilings, account mapping, settings
+    offices.ts      offices, samities (centers), employees, working area log
+    members.ts      groups, categories, pass books, members, approvals, photos, detail panels
+    security.ts     page permissions, roles, users, employee-office map, audit trail, audit logs
+    accounts/       chart of accounts, vouchers, reconcile, budgets, batch posting
+    finance/        savings accounts, loans, collections, corrections, write-off / closing, transfers
+    process/        day start / end, auto vouchers, ledger posting, month / year closing, LLP, interest
+    reports/        report engine, operational and accounting reports, XLSX / PDF export
+    dashboard.ts, sms.ts, lookups.ts, files.ts
+```
+
+## How the system works
+
+- **Base URL** `/api/v1`. JSON in camelCase. Lists answer `{ data, meta: { page, pageSize, total } }` and accept
+  `page`, `pageSize`, `all=true`, `sort`, `order`, `q`, `dateFrom`, `dateTo` and any column as a filter. Errors
+  answer `{ error: { code, message, details } }`. Money is a string with two decimals, dates are `YYYY-MM-DD`.
+  The full contract is in [docs/04-api-contract.md](docs/04-api-contract.md).
+- **Offices** form a tree: head office, zone, area, branch. A user signs in, picks an office and sees that office
+  and everything below it.
+- **Permissions** are per page. The organisation switches pages on, then each role gets `readonly` or `full` on a
+  page. The Super Admin role sees everything. Every successful write is recorded in the audit trail.
+- **Work day.** A branch starts a work day (*Start Work Process*). All transactions take that date. At the end of
+  the day: *Voucher Collections* builds the automatic vouchers from the day's loan, savings and fee transactions
+  (using *Setup > Product Mapping*), *Post To Ledger* posts them, and *Complete Work Process* closes the day.
+  A day cannot be closed until both steps are done; any later transaction on that day asks for them again.
+- **Month and year.** *Monthly Process* locks the month. *LLP Voucher Process* books loan-loss provision by
+  overdue age. *Half Yearly Saving Interest* calculates interest on month-end balances and a second step adds it
+  to the accounts. *Pre Year Closing* checks that the year is ready, *Year Closing* moves income and expenditure
+  to Retained Surplus.
+- **Loans.** Proposal, approval (with approval ceilings), full or partial disbursement, an instalment schedule
+  that skips holidays, collection by samity sheet or by member, special collection, rebate, write-off, transfer
+  to another product. A payment covers service charge first, then principal, oldest instalment first.
+- **Corrections** on a past day reverse the wrong entry, post the right one on the same date and rebuild that
+  day's vouchers and ledger. They are refused once the month is closed. Every correction is logged.
+
+## Decisions made so far
+
+These were chosen so work could continue; all of them can be changed.
+
+| Topic | Decision |
+|---|---|
+| Product name and branding | Placeholder name "MicroFin Banker". No name, logo or sample data of the reference product is used. |
+| One or many organisations | The data model is tenant-ready (`org_id` on every table); the seed creates one organisation. |
+| Field names | The API follows the keys of [docs/02-page-inventory.md](docs/02-page-inventory.md) exactly. |
+| Financial year | Starts in July (column `fiscal_year_start_month` of the organisation). |
+| Weekly holiday | Friday (setting `holiday.weekly`). Holidays are skipped when instalment dates are generated. |
+| Member code | Office code + 8-digit serial. Loan no: office code + `L` + 7-digit serial. Voucher no: serial-year per office. |
+| Second loan of the same product | Not allowed while one is open (setting `loan.allow_dual`). |
+| Loan-loss provision rates | Regular 1%, 1–30 days 5%, 31–180 days 25%, 181–365 days 75%, over 365 days 100%. |
+| Savings interest | Sum of month-end balances × yearly rate ÷ 12. |
+| Monthly process | Allowed only when the last completed day is within 7 days of the month end (or with `force: true`). |
+| SMS gateway | Twilio-style HTTP API configured in *Security > SMS Config*; without it messages stay in the queue as failed. |
+| File storage | Local folder in development; any S3-compatible bucket in production. |
+| Reports | Only report names were given, so layouts are standard tables (grouping, sub totals, grand total, signature line). Reports not built yet answer `501 NOT_IMPLEMENTED`. |
+
+## Tests
+
+`npm test` runs the API against a real PostgreSQL database named by `TEST_DATABASE_URL` (default
+`postgres://mfb:mfb@localhost:5432/mfb_test`). The database is recreated from the migrations on every run.
+
 ## Progress
 
+The to-do list of the backend. It is updated with every change.
+
+### Done
+
 - [x] Study of the 207 reference screenshots
-- [x] System analysis, page inventory, data model, API contract, reports catalog
-- [ ] Backend project setup (in progress)
-- [ ] Backend modules (see the checklist that will be kept here)
+- [x] System analysis, page inventory, data model, API contract, reports catalog (docs 01–05)
+- [x] Project setup: TypeScript, Express, Drizzle, migrations, seed, environment validation, logging, error format
+- [x] Database schema: 79 tables with constraints (balanced vouchers, one open day per office, status checks)
+- [x] Auth: login, refresh, logout, office selection, change password, lockout, menu by permission
+- [x] Permissions: 311-page catalog, organisation pages, role permissions (readonly / full), audit trail
+- [x] File storage: local and S3-compatible drivers, image type check, member photo / thumbnail / signature
+- [x] Setup: products, investors, purposes, designations, holidays, approval ceilings, product account mapping, office account mapping, application settings
+- [x] Offices: office tree, samities with next code, employees, working area log
+- [x] Members: groups, categories, pass book stock and register, member entry with addresses, search, approval with fees, family / land / house / asset / other / legacy panels
+- [x] Opening entries: savings account opening, cumulative MIS / AIS, MRA welfare, remittance, training, MFI info
+- [x] Loans: quote, proposal, approval with ceiling, rejection, disbursement, partial disbursement, schedule
+- [x] Collections: loan sheet, savings sheet, savings interest sheet, member-wise loan and savings collection, special loan collection (cash / bank / rebate / transfer from savings), special savings collection, miscellaneous entry
+- [x] Corrections: loan instalment, savings instalment, disbursement, saving summary, account code
+- [x] Write-off declaration and final write-off, close accounts, immature LTS, expire info
+- [x] Transfers: member, employee, disbursement (product), member category
+- [x] Accounts: chart of accounts tree, vouchers (cash / bank / journal), reconcile, budgets, budget particulars, target achievement, notes, batch posting
+- [x] Processes: start work, voucher collections (auto vouchers), post to ledger, complete work, manage day initial, monthly process, LLP voucher, half yearly interest (calculate + add), pre year closing, year closing
+- [x] Dashboard figures
+- [x] Reports: engine with JSON, XLSX and PDF output; 108 of 177 reports (all accounting statements, ledgers, registers, collection sheets, balances, overdue and classification lists)
+- [x] Security screens: users, roles, permissions, employee-office mapping, audit trail, five correction logs
+- [x] SMS: gateway config, single send, queue, bulk send, loan collection messages, log, summary; payment log
+- [x] Automated tests (26, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, reports, read-only role, loan calculation
+- [x] End-to-end run on a fresh database: day start → member → approval → savings → loan → disbursement → collections → vouchers → ledger → day end → corrections → transfers → month closing
+
+### Remaining
+
+- [ ] 69 reports still answer "not available": the regulatory statements (POMIS 1–5A, MRA MIS / CDB, quarterly supplementary), monthly statistical and project statements, staff-wise and consolidated variants, credit score, ratio analysis. Their exact layouts are needed (only the names were provided).
+- [ ] More automated tests: transfers, write-off, period closings, SMS, file upload
+- [ ] Declining-balance service charge is implemented and unit-tested, but not yet checked against real figures of the reference system
+- [ ] Entry screen endpoint for recovery after write-off (the accounting event exists)
+- [ ] Bangla text in PDF exports (needs a Bangla font file; XLSX already works)
+- [ ] Live check of the S3 storage driver and the SMS gateway with real accounts
+- [ ] OpenAPI (Swagger) document generated from the contract
+- [ ] Docker image / deploy guide for the chosen host
+- [ ] Older source files still need a pass for the project's TypeScript pattern rules (no raw loops / switch / magic numbers); new files already follow them
+- [ ] Bring docs 03 and 04 fully in line with the final field names (doc 02 is the source of truth)

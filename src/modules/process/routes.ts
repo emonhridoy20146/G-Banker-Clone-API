@@ -3,11 +3,11 @@ import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { db, type Tx } from '../../db/client.js';
 import {
-  accCharts, businessDays, holidays, offices, organizations, periodClosings, processRuns, productAccountMap, savingsInterestCalcs, vouchers,
+  accCharts, businessDays, holidays, offices, organizations, periodClosings, processRuns, productAccountMap, savingsInterestCalcs, settings, vouchers,
 } from '../../db/schema/index.js';
 import { lastClosedDay, markDayDirty, openDay, requireOpenDay, type BusinessDay } from '../../lib/businessDay.js';
 import { ctxOf, type Ctx } from '../../lib/context.js';
-import { addDays, monthEnd, monthOf, monthStart, weekdayName, yearOf } from '../../lib/dates.js';
+import { addDays, monthEnd, monthOf, monthStart, weekday, weekdayName, yearOf } from '../../lib/dates.js';
 import { forbidden, notFound, rule } from '../../lib/errors.js';
 import { eachSeries } from '../../lib/async.js';
 import { D, m, type Decimal } from '../../lib/money.js';
@@ -118,6 +118,9 @@ processRouter.post('/day-start', requirePage('process.start-work-process'), asyn
       .select()
       .from(holidays)
       .where(and(eq(holidays.orgId, ctx.orgId), eq(holidays.holidayDate, body.businessDate), or(isNull(holidays.officeId), eq(holidays.officeId, officeId))));
+    const [weekly] = await tx.select().from(settings).where(and(eq(settings.orgId, ctx.orgId), eq(settings.key, 'holiday.weekly')));
+    const weeklyOff: unknown[] = Array.isArray(weekly?.value) ? weekly.value : [];
+    if (weeklyOff.includes(weekday(body.businessDate))) throw rule('HOLIDAY', `${body.businessDate} (${weekdayName(body.businessDate)}) is a weekly holiday`);
     if (holiday) throw rule('HOLIDAY', `${body.businessDate} (${weekdayName(body.businessDate)}) is a holiday${holiday.description ? `: ${holiday.description}` : ''}`);
     const [day] = await tx.insert(businessDays).values({ orgId: ctx.orgId, officeId, businessDate: body.businessDate, startedBy: ctx.userId, createdBy: ctx.userId, updatedBy: ctx.userId }).returning();
     return { date: body.businessDate, message: `Work day ${body.businessDate} started`, details: { businessDay: day } };
