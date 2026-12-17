@@ -210,7 +210,7 @@ The to-do list of the backend. It is updated with every change.
 - [x] Reports: engine with JSON, XLSX and PDF output; all 177 reports run. 108 have layouts modelled on the reference; 69 use the default layouts listed above
 - [x] Security screens: users, roles, permissions, employee-office mapping, audit trail, five correction logs
 - [x] SMS: gateway config, single send, queue, bulk send, loan collection messages, log, summary; payment log
-- [x] Automated tests (32, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, every report runs, response shapes the web app relies on, read-only role, loan calculation
+- [x] Automated tests (41, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, write-off, account closing, category and samity transfer, member photo upload (and refusal of non-images), SMS queue, period-closing rules, every report runs, response shapes the web app relies on, read-only role, loan calculation
 - [x] Response shapes aligned with the web app (settings list, `userName`, voucher `transactionType` / `receivedAt`, help links)
 - [x] Docs 03 and 04 updated to the final endpoints and copied to the Web repo
 - [x] Whole codebase passes the project's TypeScript pattern checks (no raw loops, switch, nested ternaries, magic numbers or parameter mutation; every regex documented)
@@ -219,7 +219,7 @@ The to-do list of the backend. It is updated with every change.
 ### Remaining
 
 - [ ] Replace the 69 default report layouts with the real formats (regulatory POMIS / MRA statements first) once samples are available
-- [ ] More automated tests: transfers, write-off, period closings, SMS, file upload
+- [ ] More automated tests: employee and disbursement transfers, immature LTS, half-yearly interest, year closing
 - [ ] Declining-balance service charge is implemented and unit-tested, but not yet checked against real figures of the reference system
 - [ ] Entry screen endpoint for recovery after write-off (the accounting event exists)
 - [ ] Bangla text in PDF exports (needs a Bangla font file; XLSX already works)

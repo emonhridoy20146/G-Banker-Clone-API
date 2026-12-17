@@ -38,6 +38,8 @@ export interface Client {
   post(path: string, body?: Json): Promise<Reply>;
   put(path: string, body?: Json): Promise<Reply>;
   del(path: string): Promise<Reply>;
+  /** Sends one file in the multipart field `file`. */
+  upload(path: string, content: Buffer, fileName: string): Promise<Reply>;
 }
 
 export const anonymous = {
@@ -54,6 +56,7 @@ export async function signIn(username: string, password: string, officeId?: numb
     post: async (path, body = {}) => request(app).post(API + path).set(bearer).send(body),
     put: async (path, body = {}) => request(app).put(API + path).set(bearer).send(body),
     del: async (path) => request(app).delete(API + path).set(bearer),
+    upload: async (path, content, fileName) => request(app).put(API + path).set(bearer).attach('file', content, fileName),
   };
 }
 
