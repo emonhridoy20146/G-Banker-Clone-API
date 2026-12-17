@@ -32,6 +32,8 @@ The web frontend is a separate project: `g-banker-clone-web`. This repository is
 | [docs/03-data-model.md](docs/03-data-model.md) | PostgreSQL data model |
 | [docs/04-api-contract.md](docs/04-api-contract.md) | REST API contract the frontend builds against |
 | [docs/05-reports-catalog.md](docs/05-reports-catalog.md) | All 177 reports with slugs and parameters |
+| [docs/06-deploy.md](docs/06-deploy.md) | Deploying with Docker, Neon and S3-compatible storage |
+| [docs/openapi.json](docs/openapi.json) | OpenAPI 3.1 document (also served at `GET /api/v1/openapi.json`) |
 | [catalog/pages.json](catalog/pages.json), [catalog/reports.json](catalog/reports.json) | Machine-readable menu / permission catalog and report catalog |
 
 ## Quick start
@@ -71,6 +73,7 @@ direct (non-pooled) string.
 | `npm run db:generate` | Creates a new migration after a schema change in `src/db/schema` |
 | `npm run db:migrate` | Applies pending migrations |
 | `npm run db:seed` | Seeds reference data (add `-- --demo` for sample data) |
+| `npm run openapi` | Writes `docs/openapi.json` from the mounted routes |
 | `npm run catalog` | Rebuilds `catalog/*.json` and `docs/05-reports-catalog.md` from `scripts/build-catalog.mjs` |
 
 ## Configuration
@@ -211,9 +214,11 @@ The to-do list of the backend. It is updated with every change.
 - [x] Reports: engine with JSON, XLSX and PDF output; all 177 reports run. 108 have layouts modelled on the reference; 69 use the default layouts listed above
 - [x] Security screens: users, roles, permissions, employee-office mapping, audit trail, five correction logs
 - [x] SMS: gateway config, single send, queue, bulk send, loan collection messages, log, summary; payment log
-- [x] Automated tests (41, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, write-off and recovery after write-off, account closing, category and samity transfer, member photo upload (and refusal of non-images), SMS queue, period-closing rules, every report runs, response shapes the web app relies on, read-only role, loan calculation
+- [x] Automated tests (42, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, write-off and recovery after write-off, account closing, category and samity transfer, member photo upload (and refusal of non-images), SMS queue, period-closing rules, every report runs, response shapes the web app relies on, read-only role, loan calculation
 - [x] Response shapes aligned with the web app (settings list, `userName`, voucher `transactionType` / `receivedAt`, help links)
 - [x] Docs 03 and 04 updated to the final endpoints and copied to the Web repo
+- [x] OpenAPI 3.1 document generated from the mounted routes (`GET /api/v1/openapi.json`, `npm run openapi`)
+- [x] Dockerfile, docker-compose.yml and deploy guide (docs/06)
 - [x] Whole codebase passes the project's TypeScript pattern checks (no raw loops, switch, nested ternaries, magic numbers or parameter mutation; every regex documented)
 - [x] End-to-end run on a fresh database: day start → member → approval → savings → loan → disbursement → collections → vouchers → ledger → day end → corrections → transfers → month closing
 
@@ -224,5 +229,5 @@ The to-do list of the backend. It is updated with every change.
 - [ ] Declining-balance service charge is implemented and unit-tested, but not yet checked against real figures of the reference system
 - [ ] Bangla text in PDF exports (needs a Bangla font file; XLSX already works)
 - [ ] Live check of the S3 storage driver and the SMS gateway with real accounts
-- [ ] OpenAPI (Swagger) document generated from the contract
-- [ ] Docker image / deploy guide for the chosen host
+- [ ] Field-level request bodies in the OpenAPI document (paths, methods, auth and error envelopes are there; fields are in docs/04)
+- [ ] Build the Docker image on a machine with Docker and deploy to the chosen host (the production start path was run locally without Docker)

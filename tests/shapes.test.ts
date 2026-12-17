@@ -12,6 +12,14 @@ beforeAll(async () => {
 });
 
 describe('response shapes the web app relies on', () => {
+  it('publishes an OpenAPI document of the mounted routes', async () => {
+    const reply = await api.get('/openapi.json');
+    expect(reply.status).toBe(OK);
+    const paths = (reply.body as { paths: Record<string, Record<string, unknown>> }).paths;
+    expect(Object.keys(paths['/api/v1/write-offs/{loanId}/recoveries'] ?? {})).toEqual(['get', 'post']);
+    expect(paths['/api/v1/members']?.get).toBeDefined();
+  });
+
   it('lists settings as key/value rows', async () => {
     const reply = await api.get('/settings');
     expect(reply.status).toBe(OK);

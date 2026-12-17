@@ -11,6 +11,7 @@ import { authenticate } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { authRouter } from './modules/auth/routes.js';
 import { registerModules } from './modules/index.js';
+import { buildOpenApi } from './openapi.js';
 
 const logLevel = (): string => {
   if (env.isTest) return 'silent';
@@ -51,6 +52,7 @@ export function createApp(): Express {
     await db.execute(sql`select 1`);
     res.json({ status: 'ok' });
   });
+  api.get('/openapi.json', (req, res) => void res.json(buildOpenApi(req.app, process.env.npm_package_version ?? '0.1.0')));
   api.use('/auth', authRouter);
 
   // Everything below needs a session bound to an office.

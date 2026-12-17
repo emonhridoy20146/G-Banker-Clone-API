@@ -1,0 +1,31 @@
+# Local stack: PostgreSQL + API. For production use a managed database (e.g. Neon) instead of the db service.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mfb
+      POSTGRES_PASSWORD: mfb
+      POSTGRES_DB: mfb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mfb"]
+      interval: 5s
+      retries: 10
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://mfb:mfb@db:5432/mfb
+      DATABASE_SSL: "false"
+      PORT: "4000"
+    ports:
+      - "4000:4000"
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  pgdata:
+  uploads:
