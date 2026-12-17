@@ -88,13 +88,7 @@ export async function rebuildSavingsBalances(tx: DbOrTx, accountId: number): Pro
     where r.id = t.id`);
 }
 
-/** Names the action recorded in the audit trail for a route (default is create / update / delete). */
-export const auditAs =
-  (action: string): RequestHandler =>
-  (_req, res, next) => {
-    Object.assign(res.locals, { auditAction: action });
-    next();
-  };
+export { auditAs } from '../../middleware/audit.js';
 
 /** Who and what a correction is about, in the keys the audit-log screens show. */
 export async function partyKeys(tx: DbOrTx, memberId: number, productId: number): Promise<Row> {

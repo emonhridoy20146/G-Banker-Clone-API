@@ -12,6 +12,9 @@ import { ctxOf, type Ctx } from '../lib/context.js';
 import { nextCounter } from '../lib/counters.js';
 import { attach, buildCrud } from '../lib/crud.js';
 import { fieldError, forbidden, notFound, rule } from '../lib/errors.js';
+import { HTTP_CREATED, HTTP_NO_CONTENT } from '../lib/http.js';
+import { likePattern } from '../lib/sql.js';
+import { auditAs } from '../middleware/audit.js';
 import { D, m } from '../lib/money.js';
 import { autoSchema, zDate, zId, zMoney, zOptId, zOptText } from '../lib/zod.js';
 import { requireAccess, requirePage } from '../middleware/auth.js';
@@ -66,7 +69,7 @@ export const registersCrud = buildCrud({
 
 /** Sub-select condition: the referenced member matches a code/name search. */
 function memberMatch(memberIdCol: PgColumn, q: string, ctx: Ctx): SQL {
-  const pattern = `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+  const pattern = likePattern(q);
   return sql`${memberIdCol} in (select id from members where org_id = ${ctx.orgId} and (code ilike ${pattern} or name ilike ${pattern}))`;
 }
 
@@ -85,37 +88,34 @@ const memberSchema = autoSchema(members, {
   permanentAddress: addressSchema.optional(),
   sameAsPresent: z.boolean().optional(),
 });
+const SEARCH_LIMIT = 20;
+const MEMBER_SERIAL_DIGITS = 8;
 const CORRECTION_FIELDS = ['centerId', 'name', 'preAddress', 'categoryId', 'gender', 'referenceName', 'nationalId', 'birthDate', 'joiningDate', 'phone'] as const;
 
 /** API shape (nested `presentAddress` / `permanentAddress`) -> flat columns. */
+const flatKey = (prefix: string, key: string): string => `${prefix}${key[0]?.toUpperCase()}${key.slice(1)}`;
+const ADDRESS_PREFIXES = [['pre', 'presentAddress'], ['per', 'permanentAddress']] as const;
+/** Every flat column that holds part of an address, e.g. `preDistrictId`, `perAddress`. */
+const FLAT_ADDRESS_COLUMNS = new Set(ADDRESS_PREFIXES.flatMap(([prefix]) => [...ADDRESS_KEYS.map((k) => flatKey(prefix, k)), `${prefix}Address`]));
+
+const flatAddress = (prefix: string, a: Row | undefined): Row =>
+  a ? { ...Object.fromEntries(ADDRESS_KEYS.map((k) => [flatKey(prefix, k), a[k] ?? null])), [`${prefix}Address`]: a.details ?? null } : {};
+
 function flattenAddresses(data: Row): Row {
-  const out: Row = { ...data };
-  const put = (prefix: 'pre' | 'per', a: Row | undefined) => {
-    if (!a) return;
-    for (const k of ADDRESS_KEYS) out[`${prefix}${k[0]?.toUpperCase()}${k.slice(1)}`] = a[k] ?? null;
-    out[`${prefix}Address`] = a.details ?? null;
+  const { presentAddress, permanentAddress, ...rest } = data;
+  return {
+    ...rest,
+    ...flatAddress('pre', presentAddress as Row | undefined),
+    ...flatAddress('per', (data.sameAsPresent ? presentAddress : permanentAddress) as Row | undefined),
+    ...(data.sameAsPresent !== undefined ? { sameAsPresent: !!data.sameAsPresent } : {}),
   };
-  put('pre', data.presentAddress as Row | undefined);
-  put('per', (data.sameAsPresent ? data.presentAddress : data.permanentAddress) as Row | undefined);
-  if (data.sameAsPresent !== undefined) out.sameAsPresent = !!data.sameAsPresent;
-  delete out.presentAddress;
-  delete out.permanentAddress;
-  return out;
 }
 function nestAddresses(row: Row): Row {
-  const out: Row = { ...row };
-  for (const [prefix, key] of [['pre', 'presentAddress'], ['per', 'permanentAddress']] as const) {
-    const a: Row = {};
-    for (const k of ADDRESS_KEYS) {
-      const flat = `${prefix}${k[0]?.toUpperCase()}${k.slice(1)}`;
-      a[k] = row[flat] ?? null;
-      delete out[flat];
-    }
-    a.details = row[`${prefix}Address`] ?? null;
-    delete out[`${prefix}Address`];
-    out[key] = a;
-  }
-  return out;
+  const rest = Object.fromEntries(Object.entries(row).filter(([k]) => !FLAT_ADDRESS_COLUMNS.has(k)));
+  const nested = Object.fromEntries(
+    ADDRESS_PREFIXES.map(([prefix, key]) => [key, { ...Object.fromEntries(ADDRESS_KEYS.map((k) => [k, row[flatKey(prefix, k)] ?? null])), details: row[`${prefix}Address`] ?? null }]),
+  );
+  return { ...rest, ...nested };
 }
 
 async function presentMembers(rows: Row[]): Promise<Row[]> {
@@ -155,34 +155,32 @@ export const membersCrud = buildCrud({
     const flat = flattenAddresses(data);
     return {
       ...flat, presentAddress: undefined, permanentAddress: undefined,
-      officeId: center.officeId, code: `${(office as { code: string }).code}${String(serial).padStart(8, '0')}`, joiningDate: day.businessDate, status: 'pending',
+      officeId: center.officeId, code: `${(office as { code: string }).code}${String(serial).padStart(MEMBER_SERIAL_DIGITS, '0')}`, joiningDate: day.businessDate, status: 'pending',
     };
   },
   beforeUpdate: async (data, existing, ctx, tx) => {
     const flat = flattenAddresses(data);
-    for (const k of Object.keys(data)) delete data[k];
-    Object.assign(data, flat);
-    if (data.centerId && data.centerId !== existing.centerId) {
-      const [center] = await tx.select().from(centers).where(and(eq(centers.id, data.centerId as number), eq(centers.officeId, existing.officeId as number)));
+    if (flat.centerId && flat.centerId !== existing.centerId) {
+      const [center] = await tx.select().from(centers).where(and(eq(centers.id, flat.centerId as number), eq(centers.officeId, existing.officeId as number)));
       if (!center) throw fieldError('centerId', 'Samity must belong to the same office (use Member Transfer to move between offices)');
     }
     if (existing.status !== 'pending') {
       if (!ctx.permissions.has('transactions.corrections-and-others.member-correction') && !ctx.isSuperAdmin) {
         throw forbidden('An approved member can only be changed from Member Correction');
       }
-      const changed = CORRECTION_FIELDS.filter((f) => data[f] !== undefined && String(data[f] ?? '') !== String(existing[f] ?? ''));
+      const changed = CORRECTION_FIELDS.filter((f) => flat[f] !== undefined && String(flat[f] ?? '') !== String(existing[f] ?? ''));
       if (changed.length) {
         const pick = (src: Row) => Object.fromEntries(CORRECTION_FIELDS.map((f) => [f, src[f] ?? null]));
         const day = await openDay(tx, existing.officeId as number);
         await tx.insert(correctionLogs).values({
           orgId: ctx.orgId, officeId: existing.officeId as number, userId: ctx.userId, kind: 'members', businessDate: day?.businessDate ?? null,
           refTable: 'members', refId: existing.id as number,
-          before: { ...pick(existing), memberCode: existing.code }, after: { ...pick({ ...existing, ...data }), memberCode: existing.code },
+          before: { ...pick(existing), memberCode: existing.code }, after: { ...pick({ ...existing, ...flat }), memberCode: existing.code },
         });
       }
-    } else {
-      delete data.joiningDate;
     }
+    // A member waiting for approval keeps the joining date it was entered with.
+    return { ...flat, presentAddress: undefined, permanentAddress: undefined, ...(existing.status === 'pending' ? { joiningDate: undefined } : {}) };
   },
   beforeDelete: (existing) => {
     if (existing.status !== 'pending' && existing.status !== 'rejected') throw rule('INVALID_STATE', 'Only a member that is not approved yet can be deleted');
@@ -201,7 +199,7 @@ export const membersRouter = Router();
 membersRouter.get('/search', async (req, res) => {
   const ctx = ctxOf(req);
   const q = z.object({ q: z.string().trim().default(''), centerId: zId.optional(), status: z.string().default('active') }).parse(req.query);
-  const pattern = `%${q.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+  const pattern = likePattern(q.q);
   const rows = await db
     .select({ id: members.id, code: members.code, name: members.name, centerId: members.centerId, officeId: members.officeId, categoryId: members.categoryId, phone: members.phone, photoFileId: members.photoFileId, signatureFileId: members.signatureFileId })
     .from(members)
@@ -215,7 +213,7 @@ membersRouter.get('/search', async (req, res) => {
       ),
     )
     .orderBy(asc(members.code))
-    .limit(20);
+    .limit(SEARCH_LIMIT);
   const urls = await fileUrls(rows.flatMap((r) => [r.photoFileId, r.signatureFileId]));
   res.json({ data: rows.map(({ photoFileId, signatureFileId, ...r }) => ({ ...r, photoUrl: urls.get(photoFileId ?? 0) ?? null, signatureUrl: urls.get(signatureFileId ?? 0) ?? null })) });
 });
@@ -244,7 +242,7 @@ membersRouter.get('/:id/summary', async (req, res) => {
 // Approval queue actions.
 const canApprove = requirePage('members.member-approvals');
 const feesSchema = z.object({ admissionFee: zMoney.optional(), passBookFee: zMoney.optional(), passbookFee: zMoney.optional(), loanFormFee: zMoney.optional() });
-membersRouter.post('/:id/approve', canApprove, async (req, res) => {
+membersRouter.post('/:id/approve', canApprove, auditAs('approve'), async (req, res) => {
   const ctx = ctxOf(req);
   const fees = feesSchema.parse(req.body ?? {});
   const id = Number((req.params as { id: string }).id) || 0;
@@ -265,7 +263,6 @@ membersRouter.post('/:id/approve', canApprove, async (req, res) => {
       .returning();
     return updated;
   });
-  res.locals.auditAction = 'approve';
   res.json({ data: row });
 });
 membersRouter.post('/:id/reject', canApprove, async (req, res) => {
@@ -278,7 +275,8 @@ membersRouter.post('/:id/reject', canApprove, async (req, res) => {
 
 // Photo, thumb impression and signature.
 const canEditMember = requirePage('members.members', 'transactions.corrections-and-others.member-correction');
-for (const [path, column, kind] of [['photo', 'photoFileId', 'member_photo'], ['thumb', 'thumbFileId', 'member_thumb'], ['signature', 'signatureFileId', 'signature']] as const) {
+const IMAGE_SLOTS = [['photo', 'photoFileId', 'member_photo'], ['thumb', 'thumbFileId', 'member_thumb'], ['signature', 'signatureFileId', 'signature']] as const;
+IMAGE_SLOTS.forEach(([path, column, kind]) => {
   membersRouter.put(`/:id/${path}`, canEditMember, upload, async (req, res) => {
     const ctx = ctxOf(req);
     const member = await findMember(ctx, Number((req.params as { id: string }).id) || 0);
@@ -286,7 +284,7 @@ for (const [path, column, kind] of [['photo', 'photoFileId', 'member_photo'], ['
     await db.update(members).set({ [column]: saved.id, updatedAt: new Date(), updatedBy: ctx.userId }).where(eq(members.id, member.id));
     res.json({ data: { fileId: saved.id, url: saved.url } });
   });
-}
+});
 
 // ---- Member Details (five panels) -------------------------------------------------------------------------
 const details = Router({ mergeParams: true });
@@ -324,7 +322,7 @@ details.post('/family-members', async (req, res) => {
   const ctx = ctxOf(req);
   const memberId = await memberIdOf(req);
   const [row] = await db.insert(memberFamilyMembers).values({ ...(familySchema.parse(req.body) as Row), memberId, createdBy: ctx.userId } as never).returning();
-  res.status(201).json({ data: row });
+  res.status(HTTP_CREATED).json({ data: row });
 });
 details.put('/family-members/:rowId', async (req, res) => {
   const ctx = ctxOf(req);
@@ -340,9 +338,9 @@ details.put('/family-members/:rowId', async (req, res) => {
 details.delete('/family-members/:rowId', async (req, res) => {
   const memberId = await memberIdOf(req);
   await db.delete(memberFamilyMembers).where(and(eq(memberFamilyMembers.id, Number((req.params as { rowId: string }).rowId) || 0), eq(memberFamilyMembers.memberId, memberId)));
-  res.status(204).end();
+  res.status(HTTP_NO_CONTENT).end();
 });
-for (const [name, panel] of Object.entries(panels)) {
+Object.entries(panels).forEach(([name, panel]) => {
   details.put(`/${name}`, async (req, res) => {
     const ctx = ctxOf(req);
     const memberId = await memberIdOf(req);
@@ -354,7 +352,7 @@ for (const [name, panel] of Object.entries(panels)) {
       .returning();
     res.json({ data: row });
   });
-}
+});
 details.put('/legacy/:panel', async (req, res) => {
   const ctx = ctxOf(req);
   const memberId = await memberIdOf(req);

@@ -1,3 +1,7 @@
+import {
+  HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_FORBIDDEN, HTTP_NOT_FOUND, HTTP_NOT_IMPLEMENTED, HTTP_TOO_MANY_REQUESTS, HTTP_UNAUTHORIZED, HTTP_UNPROCESSABLE,
+} from './http.js';
+
 export interface ErrorDetail {
   path?: string;
   message: string;
@@ -15,13 +19,14 @@ export class AppError extends Error {
   }
 }
 
-export const badRequest = (message: string, details?: ErrorDetail[]) => new AppError(400, 'VALIDATION_ERROR', message, details);
-export const fieldError = (path: string, message: string) => new AppError(400, 'VALIDATION_ERROR', 'Validation failed', [{ path, message }]);
-export const unauthenticated = (message = 'Authentication required', code = 'UNAUTHENTICATED') => new AppError(401, code, message);
-export const forbidden = (message = 'You do not have permission for this action') => new AppError(403, 'FORBIDDEN', message);
-export const notFound = (what = 'Record') => new AppError(404, 'NOT_FOUND', `${what} not found`);
-export const conflict = (message: string, code = 'CONFLICT') => new AppError(409, code, message);
-export const notImplemented = (message = 'Not implemented yet') => new AppError(501, 'NOT_IMPLEMENTED', message);
+export const badRequest = (message: string, details?: ErrorDetail[]) => new AppError(HTTP_BAD_REQUEST, 'VALIDATION_ERROR', message, details);
+export const fieldError = (path: string, message: string) => new AppError(HTTP_BAD_REQUEST, 'VALIDATION_ERROR', 'Validation failed', [{ path, message }]);
+export const unauthenticated = (message = 'Authentication required', code = 'UNAUTHENTICATED') => new AppError(HTTP_UNAUTHORIZED, code, message);
+export const forbidden = (message = 'You do not have permission for this action') => new AppError(HTTP_FORBIDDEN, 'FORBIDDEN', message);
+export const notFound = (what = 'Record') => new AppError(HTTP_NOT_FOUND, 'NOT_FOUND', `${what} not found`);
+export const conflict = (message: string, code = 'CONFLICT') => new AppError(HTTP_CONFLICT, code, message);
+export const rateLimited = (message: string) => new AppError(HTTP_TOO_MANY_REQUESTS, 'RATE_LIMITED', message);
+export const notImplemented = (message = 'Not implemented yet') => new AppError(HTTP_NOT_IMPLEMENTED, 'NOT_IMPLEMENTED', message);
 
 export type BusinessRule =
   | 'DAY_NOT_OPEN'
@@ -43,4 +48,4 @@ export type BusinessRule =
 
 /** 422: a business rule failed. `message` is shown to the user as is. */
 export const rule = (ruleCode: BusinessRule, message: string) =>
-  new AppError(422, 'BUSINESS_RULE', message, [{ rule: ruleCode, message }]);
+  new AppError(HTTP_UNPROCESSABLE, 'BUSINESS_RULE', message, [{ rule: ruleCode, message }]);

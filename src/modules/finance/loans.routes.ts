@@ -10,6 +10,9 @@ import { ctxOf, type Ctx } from '../../lib/context.js';
 import { nextCounter } from '../../lib/counters.js';
 import { attach, parseListQuery } from '../../lib/crud.js';
 import { fieldError, notFound, rule } from '../../lib/errors.js';
+import { HTTP_CREATED, HTTP_NO_CONTENT } from '../../lib/http.js';
+import { likePattern } from '../../lib/sql.js';
+import { auditAs } from '../../middleware/audit.js';
 import { D, m } from '../../lib/money.js';
 import { zDate, zId, zInt, zMoney, zOptDate, zOptId, zOptText } from '../../lib/zod.js';
 import { requireAccess, requirePage } from '../../middleware/auth.js';
@@ -17,6 +20,8 @@ import { buildSchedule, firstDueDate, nextLoanTerm, principalBalance, quoteLoan,
 
 type Row = Record<string, unknown>;
 const T = 'transactions.disbursements';
+const PERCENT = 100;
+const LOAN_SERIAL_DIGITS = 7;
 const EMP_KEYS = ['selfFullMale', 'selfFullFemale', 'selfPartMale', 'selfPartFemale', 'wageFullMale', 'wageFullFemale', 'wagePartMale', 'wagePartFemale'] as const;
 const empColumn = (k: string): string => `emp${k[0]?.toUpperCase()}${k.slice(1)}`;
 
@@ -38,18 +43,22 @@ const proposalSchema = z.object({
   employment: employmentSchema.optional(),
 });
 
+const DISBURSED_STATES = new Set(['disbursed', 'paid_off', 'written_off']);
+/** The loan amount shown on screens: disbursed principal once paid out, else the approved or applied amount. */
+const principalLoanOf = (l: Row): unknown => {
+  if (DISBURSED_STATES.has(String(l.status))) return l.principalAmount;
+  return D(l.approvedAmount as string).gt(0) ? l.approvedAmount : l.appliedAmount;
+};
+
 export function presentLoan(l: Row): Row {
-  const out: Row = { ...l };
-  const employment: Row = {};
-  for (const k of EMP_KEYS) {
-    employment[k] = l[empColumn(k)] ?? 0;
-    delete out[empColumn(k)];
-  }
+  const empColumns = new Set<string>(EMP_KEYS.map((k) => empColumn(k)));
+  const out: Row = Object.fromEntries(Object.entries(l).filter(([k]) => !empColumns.has(k)));
+  const employment: Row = Object.fromEntries(EMP_KEYS.map((k) => [k, l[empColumn(k)] ?? 0]));
   const loan = l as unknown as Loan;
   return {
     ...out,
     employment,
-    principalLoan: l.status === 'disbursed' || l.status === 'paid_off' || l.status === 'written_off' ? l.principalAmount : (D(l.approvedAmount as string).gt(0) ? l.approvedAmount : l.appliedAmount),
+    principalLoan: principalLoanOf(l),
     principalBalance: m(principalBalance(loan)),
     scBalance: m(scBalance(loan)),
     scCharge: l.scTotal,
@@ -98,8 +107,7 @@ async function proposalValues(tx: DbOrTx, ctx: Ctx, body: z.infer<typeof proposa
   const [center] = await tx.select().from(centers).where(eq(centers.id, member.centerId));
   const [office] = await tx.select().from(offices).where(eq(offices.id, member.officeId));
   const quote = quoteLoan(product, body.appliedAmount);
-  const employment: Row = {};
-  for (const k of EMP_KEYS) employment[empColumn(k)] = body.employment?.[k] ?? 0;
+  const employment: Row = Object.fromEntries(EMP_KEYS.map((k) => [empColumn(k), body.employment?.[k] ?? 0]));
   return {
     officeId: member.officeId, centerId: member.centerId, memberId: member.id, productId: product.id, purposeId: body.purposeId ?? null,
     investorId: body.investorId ?? office?.investorId ?? null, employeeId: center?.employeeId ?? null,
@@ -119,15 +127,21 @@ const canApprove = requirePage(`${T}.loan-approvals-elegible`);
 const canDisburse = requirePage(`${T}.loan-disbursements`);
 const canPartial = requirePage(`${T}.partial-disbursements`);
 
+/**
+ * Separator of the status filter list: a comma or a pipe.
+ * Example: "disbursed,paid_off" and "disbursed|paid_off" both give two statuses; "disbursed paid_off" gives one.
+ * https://regex101.com/?regex=%5B%2C%7C%5D&testString=disbursed%2Cpaid_off
+ */
+const STATUS_SEPARATOR = /[,|]/;
 loansRouter.get('/', canRead, async (req, res) => {
   const ctx = ctxOf(req);
   const lq = parseListQuery(req);
   const raw = lq.raw;
-  const pattern = lq.q ? `%${lq.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%` : undefined;
+  const pattern = lq.q ? likePattern(lq.q) : undefined;
   const where: (SQL | undefined)[] = [
     eq(loans.orgId, ctx.orgId),
     raw.officeId && ctx.officeIds.includes(Number(raw.officeId)) ? eq(loans.officeId, Number(raw.officeId)) : inArray(loans.officeId, ctx.officeIds),
-    raw.status ? inArray(loans.status, raw.status.split(/[,|]/)) : undefined,
+    raw.status ? inArray(loans.status, raw.status.split(STATUS_SEPARATOR)) : undefined,
     raw.centerId ? eq(loans.centerId, Number(raw.centerId)) : undefined,
     raw.memberId ? eq(loans.memberId, Number(raw.memberId)) : undefined,
     raw.productId ? eq(loans.productId, Number(raw.productId)) : undefined,
@@ -178,11 +192,11 @@ loansRouter.post('/', canPropose, async (req, res) => {
     const serial = await nextCounter(tx, ctx.orgId, `loan:${values.officeId as number}`, 'no');
     const [row] = await tx
       .insert(loans)
-      .values({ ...values, orgId: ctx.orgId, loanNo: `${_officeCode as string}L${String(serial).padStart(7, '0')}`, status: 'proposed', proposalDate: day.businessDate, createdBy: ctx.userId, updatedBy: ctx.userId } as never)
+      .values({ ...values, orgId: ctx.orgId, loanNo: `${_officeCode as string}L${String(serial).padStart(LOAN_SERIAL_DIGITS, '0')}`, status: 'proposed', proposalDate: day.businessDate, createdBy: ctx.userId, updatedBy: ctx.userId } as never)
       .returning();
     return row as Loan;
   });
-  res.status(201).json({ data: await one(loan) });
+  res.status(HTTP_CREATED).json({ data: await one(loan) });
 });
 loansRouter.put('/:id', canPropose, async (req, res) => {
   const ctx = ctxOf(req);
@@ -202,10 +216,10 @@ loansRouter.delete('/:id', canPropose, async (req, res) => {
   const existing = await findLoan(ctx, Number(req.params.id) || 0);
   if (existing.status !== 'proposed' && existing.status !== 'rejected') throw rule('INVALID_STATE', 'Only a proposal that is not approved yet can be deleted');
   await db.delete(loans).where(eq(loans.id, existing.id));
-  res.status(204).end();
+  res.status(HTTP_NO_CONTENT).end();
 });
 
-loansRouter.post('/:id/approve', canApprove, async (req, res) => {
+loansRouter.post('/:id/approve', canApprove, auditAs('approve'), async (req, res) => {
   const ctx = ctxOf(req);
   const body = z.object({ approvedAmount: zMoney.optional() }).parse(req.body ?? {});
   const loan = await db.transaction(async (tx) => {
@@ -232,7 +246,6 @@ loansRouter.post('/:id/approve', canApprove, async (req, res) => {
       .returning();
     return row as Loan;
   });
-  res.locals.auditAction = 'approve';
   res.json({ data: await one(loan) });
 });
 loansRouter.post('/:id/reject', requirePage(`${T}.loan-approvals-elegible`, `${T}.partial-disbursements`, `${T}.loan-disbursements`), async (req, res) => {
@@ -275,7 +288,7 @@ async function disburse(ctx: Ctx, id: number, body: z.infer<typeof disburseSchem
     const prod = product as typeof products.$inferSelect;
     const principal = m(D(existing.principalAmount).plus(amount));
     const quote = quoteLoan(prod, principal);
-    const insurance = firstTime ? (body.insuranceAmount ?? m(D(principal).mul(prod.insuranceItemRate).div(100))) : existing.insuranceAmount;
+    const insurance = firstTime ? (body.insuranceAmount ?? m(D(principal).mul(prod.insuranceItemRate).div(PERCENT))) : existing.insuranceAmount;
     const firstDue = firstTime ? (body.installmentStartDate ?? firstDueDate(prod, day.businessDate)) : (existing.installmentStartDate as string);
     const [row] = await tx
       .update(loans)
@@ -300,11 +313,9 @@ async function disburse(ctx: Ctx, id: number, body: z.infer<typeof disburseSchem
     return { ...loan, expiryDate: lastDue?.d ?? null };
   });
 }
-loansRouter.post('/:id/disburse', canDisburse, async (req, res) => {
-  res.locals.auditAction = 'disburse';
+loansRouter.post('/:id/disburse', canDisburse, auditAs('disburse'), async (req, res) => {
   res.json({ data: await one(await disburse(ctxOf(req), Number(req.params.id) || 0, disburseSchema.parse(req.body ?? {}), false)) });
 });
-loansRouter.post('/:id/partial-disburse', canPartial, async (req, res) => {
-  res.locals.auditAction = 'disburse';
+loansRouter.post('/:id/partial-disburse', canPartial, auditAs('disburse'), async (req, res) => {
   res.json({ data: await one(await disburse(ctxOf(req), Number(req.params.id) || 0, disburseSchema.parse(req.body ?? {}), true)) });
 });

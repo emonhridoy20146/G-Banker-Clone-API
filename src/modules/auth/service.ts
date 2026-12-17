@@ -7,7 +7,7 @@ import { accessTtlSeconds, hashPassword, hashToken, newRefreshToken, signAccessT
 import { lastClosedDay, openDay } from '../../lib/businessDay.js';
 import type { Ctx } from '../../lib/context.js';
 import { weekdayName } from '../../lib/dates.js';
-import { AppError, fieldError, forbidden, unauthenticated } from '../../lib/errors.js';
+import { fieldError, forbidden, rateLimited, unauthenticated } from '../../lib/errors.js';
 import { allPages } from '../../lib/permissions.js';
 import { storage } from '../../storage/index.js';
 
@@ -17,7 +17,15 @@ export const loginSchema = z.object({
   officeId: z.coerce.number().int().positive().optional(),
   orgCode: z.string().trim().optional(),
 });
-export const passwordPolicy = z.string().min(8, 'Use at least 8 characters').max(128);
+const MIN_PASSWORD = 8;
+const MAX_PASSWORD = 128;
+const MINUTE_MS = 60_000;
+const DAY_MS = 86_400_000;
+const MAX_ATTEMPTS_PER_MINUTE = 10;
+const MAX_FAILED_LOGINS = 5;
+const LOCK_MINUTES = 15;
+const MAX_USER_AGENT = 300;
+export const passwordPolicy = z.string().min(MIN_PASSWORD, `Use at least ${MIN_PASSWORD} characters`).max(MAX_PASSWORD);
 export const changePasswordSchema = z
   .object({ currentPassword: z.string().min(1, 'Required'), newPassword: passwordPolicy, confirmPassword: z.string() })
   .refine((v) => v.newPassword === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' });
@@ -33,10 +41,11 @@ function throttle(key: string): void {
   const now = Date.now();
   const a = attempts.get(key);
   if (!a || a.resetAt < now) {
-    attempts.set(key, { count: 1, resetAt: now + 60_000 });
+    attempts.set(key, { count: 1, resetAt: now + MINUTE_MS });
     return;
   }
-  if (++a.count > 10) throw new AppError(429, 'RATE_LIMITED', 'Too many attempts. Try again in a minute.');
+  attempts.set(key, { ...a, count: a.count + 1 });
+  if (a.count + 1 > MAX_ATTEMPTS_PER_MINUTE) throw rateLimited('Too many attempts. Try again in a minute.');
 }
 
 /** Offices a user may work in: all for super admins and users without an employee, else the mapped ones. */
@@ -64,9 +73,9 @@ async function issueTokens(user: User, officeId: number | null, meta: Meta) {
     userId: user.id,
     officeId,
     tokenHash: refresh.hash,
-    expiresAt: new Date(Date.now() + env.JWT_REFRESH_TTL_DAYS * 86400_000),
+    expiresAt: new Date(Date.now() + env.JWT_REFRESH_TTL_DAYS * DAY_MS),
     ip: meta.ip,
-    userAgent: meta.userAgent?.slice(0, 300),
+    userAgent: meta.userAgent?.slice(0, MAX_USER_AGENT),
   });
   return { accessToken, refreshToken: refresh.raw, expiresIn: accessTtlSeconds() };
 }
@@ -91,12 +100,12 @@ export async function login(input: z.infer<typeof loginSchema>, meta: Meta) {
   }
   const user = (matches[0] as { user: User }).user;
   if (!user.isActive) throw invalid;
-  if (user.lockedUntil && user.lockedUntil > new Date()) throw new AppError(429, 'RATE_LIMITED', 'Account is temporarily locked. Try again later.');
+  if (user.lockedUntil && user.lockedUntil > new Date()) throw rateLimited('Account is temporarily locked. Try again later.');
   if (!(await verifyPassword(input.password, user.passwordHash))) {
     const failed = user.failedLoginCount + 1;
     await db
       .update(users)
-      .set({ failedLoginCount: failed, lockedUntil: failed >= 5 ? new Date(Date.now() + 15 * 60_000) : null })
+      .set({ failedLoginCount: failed, lockedUntil: failed >= MAX_FAILED_LOGINS ? new Date(Date.now() + LOCK_MINUTES * MINUTE_MS) : null })
       .where(eq(users.id, user.id));
     throw invalid;
   }
@@ -173,12 +182,17 @@ export async function me(ctx: Ctx) {
       transactionDate,
       weekday: transactionDate ? weekdayName(transactionDate) : null,
       lastDayEnd: last?.businessDate ?? null,
-      status: open ? 'open' : last ? 'closed' : 'not_started',
+      status: dayStatus(!!open, !!last),
       autoVouchersGenerated: !!open?.autoVouchersAt,
       ledgerPosted: !!open?.ledgerPostedAt,
     },
   };
 }
+
+const dayStatus = (isOpen: boolean, hasClosedDay: boolean): string => {
+  if (isOpen) return 'open';
+  return hasClosedDay ? 'closed' : 'not_started';
+};
 
 interface MenuNode {
   key: string;
@@ -192,21 +206,15 @@ interface MenuNode {
 /** Sidebar tree filtered by the session's permissions. */
 export async function menu(ctx: Ctx): Promise<MenuNode[]> {
   const all = (await allPages()).filter((p) => p.inSidebar && ctx.permissions.has(p.key));
-  const nodes = new Map<string, MenuNode>();
-  for (const p of all) {
-    nodes.set(p.key, { key: p.key, name: p.name, route: p.route, level: ctx.permissions.get(p.key) ?? 'readonly', ...(p.reportSlug ? { reportSlug: p.reportSlug } : {}), children: [] });
-  }
-  const roots: MenuNode[] = [];
-  for (const p of [...all].sort((a, b) => a.depth - b.depth || a.sortOrder - b.sortOrder)) {
-    const node = nodes.get(p.key) as MenuNode;
-    const parent = p.parentKey ? nodes.get(p.parentKey) : undefined;
-    if (parent) parent.children.push(node);
-    else if (p.depth === 1) roots.push(node);
-  }
+  const ordered = [...all].sort((a, b) => a.depth - b.depth || a.sortOrder - b.sortOrder);
+  // A menu without a route and without visible children is noise, so it is left out.
+  const build = (isChild: (p: (typeof all)[number]) => boolean): MenuNode[] =>
+    ordered
+      .filter(isChild)
+      .map((p) => ({ key: p.key, name: p.name, route: p.route, level: ctx.permissions.get(p.key) ?? 'readonly', ...(p.reportSlug ? { reportSlug: p.reportSlug } : {}), children: build((c) => c.parentKey === p.key) }))
+      .filter((n) => n.route !== null || n.children.length > 0);
   const order = new Map((await allPages()).filter((p) => p.depth === 1).map((p, i) => [p.key, i]));
-  // A menu without a route and without visible children is noise.
-  const prune = (list: MenuNode[]): MenuNode[] => list.filter((n) => ((n.children = prune(n.children)), n.route !== null || n.children.length > 0));
-  return prune(roots).sort((a, b) => (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0));
+  return build((p) => p.depth === 1).sort((a, b) => (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0));
 }
 
 export async function changePassword(ctx: Ctx, input: z.infer<typeof changePasswordSchema>): Promise<void> {
