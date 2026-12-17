@@ -9,13 +9,21 @@ import { markDayDirty, requireOpenDay } from '../../lib/businessDay.js';
 import { ctxOf, type Ctx } from '../../lib/context.js';
 import { attach, buildCrud, parseListQuery } from '../../lib/crud.js';
 import { fieldError, forbidden, notFound, rule } from '../../lib/errors.js';
+import { HTTP_CREATED, HTTP_NO_CONTENT } from '../../lib/http.js';
 import { D, m } from '../../lib/money.js';
+import { likePattern } from '../../lib/sql.js';
+import { mapSeries } from '../../lib/async.js';
 import { autoSchema, zDate, zId, zMoney, zOptId, zOptText, zText } from '../../lib/zod.js';
 import { requireAccess, requirePage } from '../../middleware/auth.js';
 import { createVoucher, replaceVoucher, type VoucherLineInput } from './vouchers.service.js';
 
 type Row = Record<string, unknown>;
 const P = 'accounts.account-entries';
+const MAX_ACCOUNT_LEVEL = 5;
+const SEARCH_LIMIT = 30;
+const BANK_SEARCH_LIMIT = 200;
+const BATCH_PAGE_SIZE = 350;
+const MAX_BATCH_ROWS = 1000;
 
 // ---- Chart of accounts ------------------------------------------------------------------------------------
 const STRUCTURE = ['level', 'parentId', 'firstId', 'secondId', 'thirdId', 'fourthId', 'fifthId'];
@@ -45,14 +53,13 @@ const chartsCrud = buildCrud({
     if (parentId) [parent] = await tx.select().from(accCharts).where(and(eq(accCharts.orgId, ctx.orgId), eq(accCharts.id, parentId)));
     else if (parentCode) [parent] = await tx.select().from(accCharts).where(and(eq(accCharts.orgId, ctx.orgId), eq(accCharts.code, parentCode)));
     if ((parentId || parentCode) && !parent) throw fieldError('parentCode', 'Parent account not found');
-    if (parent && parent.level >= 5) throw rule('INVALID_STATE', 'Accounts can be at most five levels deep');
+    if (parent && parent.level >= MAX_ACCOUNT_LEVEL) throw rule('INVALID_STATE', 'Accounts can be at most five levels deep');
     if (parent?.isTransaction) {
       const [used] = await tx.select({ id: voucherLines.id }).from(voucherLines).where(eq(voucherLines.accountId, parent.id)).limit(1);
       if (used) throw rule('INVALID_STATE', 'The parent account already has transactions and cannot get child accounts');
       await tx.update(accCharts).set({ isTransaction: false }).where(eq(accCharts.id, parent.id));
     }
-    const path: Row = {};
-    if (parent) for (const k of PATH_KEYS) path[k] = parent[k];
+    const path: Row = parent ? Object.fromEntries(PATH_KEYS.map((k) => [k, parent[k]])) : {};
     return {
       ...rest, parentCode: undefined, parentId: parent?.id ?? null, level: parent ? parent.level + 1 : 1, ...path,
       category: rest.category ?? parent?.category ?? null, nature: rest.nature ?? parent?.nature ?? null,
@@ -73,8 +80,10 @@ accChartsRouter.get('/tree', async (req, res) => {
     .orderBy(asc(accCharts.code));
   type Node = (typeof rows)[number] & { children: Node[] };
   const nodes = new Map<number, Node>(rows.map((r) => [r.id, { ...r, children: [] }]));
-  const roots: Node[] = [];
-  for (const n of nodes.values()) (n.parentId && nodes.get(n.parentId) ? (nodes.get(n.parentId) as Node).children : roots).push(n);
+  const all = [...nodes.values()];
+  const parentOf = (n: Node): Node | undefined => (n.parentId ? nodes.get(n.parentId) : undefined);
+  all.forEach((n) => parentOf(n)?.children.push(n));
+  const roots = all.filter((n) => !parentOf(n));
   res.json({ data: roots });
 });
 // Autocomplete: transaction accounts, optionally only those mapped to an office, or only bank accounts.
@@ -83,7 +92,7 @@ accChartsRouter.get('/search', async (req, res) => {
   const q = z
     .object({ q: z.string().trim().default(''), transactionOnly: z.string().default('true'), officeId: zId.optional(), bankOnly: z.string().optional(), level: z.coerce.number().int().optional() })
     .parse(req.query);
-  const pattern = `%${q.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+  const pattern = likePattern(q.q);
   const where: (SQL | undefined)[] = [
     eq(accCharts.orgId, ctx.orgId),
     eq(accCharts.isActive, true),
@@ -98,7 +107,7 @@ accChartsRouter.get('/search', async (req, res) => {
     .from(accCharts)
     .where(and(...where))
     .orderBy(asc(accCharts.code))
-    .limit(q.bankOnly === 'true' ? 200 : 30);
+    .limit(q.bankOnly === 'true' ? BANK_SEARCH_LIMIT : SEARCH_LIMIT);
   res.json({ data: rows });
 });
 accChartsRouter.use(chartsCrud.router());
@@ -145,6 +154,9 @@ const voucherSchema = z.object({
   lines: z.array(lineSchema).min(1, 'Add at least one line'),
 });
 
+const TRANSACTION_TYPES: Readonly<Record<string, string>> = { CA: 'cash', BA: 'bank' };
+const transactionTypeOf = (voucherType: string): string => TRANSACTION_TYPES[voucherType] ?? 'journal';
+
 async function loadVoucher(ctx: Ctx, id: number, tx: DbOrTx = db) {
   const [v] = await tx.select().from(vouchers).where(and(eq(vouchers.id, id), eq(vouchers.orgId, ctx.orgId), inArray(vouchers.officeId, ctx.officeIds)));
   if (!v) throw notFound('Voucher');
@@ -154,14 +166,14 @@ async function presentVoucher(v: typeof vouchers.$inferSelect, tx: DbOrTx = db) 
   const lines = await tx.select().from(voucherLines).where(eq(voucherLines.voucherId, v.id)).orderBy(asc(voucherLines.lineNo));
   return {
     ...v,
-    transactionType: v.voucherType === 'CA' ? 'cash' : v.voucherType === 'BA' ? 'bank' : 'journal',
+    transactionType: transactionTypeOf(v.voucherType),
     lines: (await attach(lines as Row[], { account: { fk: 'accountId', table: accCharts } }, tx)).map((l) => ({ ...l, side: D(l.debit as string).isZero() ? 'credit' : 'debit', amount: D(l.debit as string).isZero() ? l.credit : l.debit })),
   };
 }
 function listWhere(ctx: Ctx, raw: Record<string, string>): SQL | undefined {
   const officeId = raw.officeId ? Number(raw.officeId) : undefined;
   if (officeId !== undefined && !ctx.officeIds.includes(officeId)) throw forbidden('That office is outside your working area');
-  const pattern = raw.q ? `%${raw.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%` : undefined;
+  const pattern = raw.q ? likePattern(raw.q) : undefined;
   return and(
     eq(vouchers.orgId, ctx.orgId),
     officeId ? eq(vouchers.officeId, officeId) : inArray(vouchers.officeId, ctx.officeIds),
@@ -186,7 +198,10 @@ async function listVouchers(ctx: Ctx, raw: Record<string, string>, lq: ReturnTyp
   let query = db.select().from(vouchers).where(where).orderBy(desc(vouchers.trxDate), desc(vouchers.seq)).$dynamic();
   if (!lq.all) query = query.limit(lq.pageSize).offset((lq.page - 1) * lq.pageSize);
   const rows = await query;
-  const data = (await attach(rows as Row[], { office: { fk: 'officeId', table: offices }, reconcileOffice: { fk: 'reconcileOfficeId', table: offices } })).map((r) => ({ ...r, debit: r.totalDebit, credit: r.totalCredit }));
+  const data = (await attach(rows as Row[], { office: { fk: 'officeId', table: offices }, reconcileOffice: { fk: 'reconcileOfficeId', table: offices } })).map((r) => ({
+    ...r, debit: r.totalDebit, credit: r.totalCredit, transactionType: transactionTypeOf(r.voucherType as string),
+    receivedAt: r.reconcileStatus === 'received' ? r.updatedAt : null,
+  }));
   return { data, meta: { page: lq.all ? 1 : lq.page, pageSize: lq.all ? rows.length : lq.pageSize, total } };
 }
 
@@ -239,7 +254,7 @@ vouchersRouter.post('/', canVoucher, async (req, res) => {
     await markDayDirty(tx, day.id, 'vouchers');
     return presentVoucher(v, tx);
   });
-  res.status(201).json({ data: out });
+  res.status(HTTP_CREATED).json({ data: out });
 });
 
 /** Manual vouchers of the open day can be changed; auto vouchers and earlier days cannot. */
@@ -271,7 +286,7 @@ vouchersRouter.delete('/:id', canVoucher, async (req, res) => {
     await tx.delete(vouchers).where(eq(vouchers.id, v.id));
     await markDayDirty(tx, day.id, 'vouchers');
   });
-  res.status(204).end();
+  res.status(HTTP_NO_CONTENT).end();
 });
 
 // ---- Accounting Correction: change the account / amounts of a voucher line --------------------------------
@@ -366,35 +381,32 @@ batchPostingsRouter.get('/', async (req, res) => {
     lq.raw.batchFileNo ? eq(batchPostings.batchFileNo, lq.raw.batchFileNo) : undefined,
   );
   const [{ total } = { total: 0 }] = await db.select({ total: sql<number>`count(*)::int` }).from(batchPostings).where(where);
-  const size = lq.raw.pageSize ? lq.pageSize : 350;
+  const size = lq.raw.pageSize ? lq.pageSize : BATCH_PAGE_SIZE;
   const rows = await db.select().from(batchPostings).where(where).orderBy(asc(batchPostings.id)).limit(size).offset((lq.page - 1) * size);
   res.json({ data: await attach(rows as Row[], { office: { fk: 'officeId', table: offices }, account: { fk: 'accountId', table: accCharts } }), meta: { page: lq.page, pageSize: size, total } });
 });
 batchPostingsRouter.put('/', async (req, res) => {
   const ctx = ctxOf(req);
-  const { rows } = z.object({ rows: z.array(batchRow).min(1).max(1000) }).parse(req.body);
+  const { rows } = z.object({ rows: z.array(batchRow).min(1).max(MAX_BATCH_ROWS) }).parse(req.body);
   const saved = await db.transaction(async (tx) => {
-    const out: unknown[] = [];
-    for (const r of rows) {
+    return mapSeries(rows, async (r) => {
       if (!ctx.officeIds.includes(r.officeId)) throw forbidden('That office is outside your working area');
       const { id, ...values } = r;
-      if (id) {
-        const [u] = await tx.update(batchPostings).set({ ...values, updatedBy: ctx.userId, updatedAt: new Date() }).where(and(eq(batchPostings.id, id), eq(batchPostings.orgId, ctx.orgId), eq(batchPostings.isPosted, false))).returning();
-        if (!u) throw notFound('Batch row');
-        out.push(u);
-      } else {
-        const [c] = await tx.insert(batchPostings).values({ ...values, orgId: ctx.orgId, createdBy: ctx.userId }).returning();
-        out.push(c);
+      if (!id) {
+        const [created] = await tx.insert(batchPostings).values({ ...values, orgId: ctx.orgId, createdBy: ctx.userId }).returning();
+        return created;
       }
-    }
-    return out;
+      const [updated] = await tx.update(batchPostings).set({ ...values, updatedBy: ctx.userId, updatedAt: new Date() }).where(and(eq(batchPostings.id, id), eq(batchPostings.orgId, ctx.orgId), eq(batchPostings.isPosted, false))).returning();
+      if (!updated) throw notFound('Batch row');
+      return updated;
+    });
   });
   res.json({ data: saved });
 });
 batchPostingsRouter.delete('/:id', async (req, res) => {
   const ctx = ctxOf(req);
   await db.delete(batchPostings).where(and(eq(batchPostings.id, Number(req.params.id) || 0), eq(batchPostings.orgId, ctx.orgId), eq(batchPostings.isPosted, false)));
-  res.status(204).end();
+  res.status(HTTP_NO_CONTENT).end();
 });
 
 export { officeAccountMap };

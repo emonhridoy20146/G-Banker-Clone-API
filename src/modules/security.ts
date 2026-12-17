@@ -8,12 +8,15 @@ import { ctxOf, type Ctx } from '../lib/context.js';
 import { buildCrud, parseListQuery } from '../lib/crud.js';
 import { addDays } from '../lib/dates.js';
 import { fieldError, forbidden, notFound, rule } from '../lib/errors.js';
+import { HTTP_NO_CONTENT } from '../lib/http.js';
 import { allPages, invalidatePermissions } from '../lib/permissions.js';
 import { autoSchema, zId, zOptId, zOptText, zText } from '../lib/zod.js';
 import { requirePage } from '../middleware/auth.js';
 import { passwordPolicy } from './auth/service.js';
 
 type Row = Record<string, unknown>;
+const MAX_PAGE_KEYS = 2000;
+const SCREEN_DEPTH = 2;
 export const securityRouter = Router();
 
 // ---- Organization Wise Page Permission --------------------------------------------------------------------
@@ -28,8 +31,8 @@ securityRouter.get('/org-pages', orgPagesGuard, async (req, res) => {
 });
 securityRouter.put('/org-pages', orgPagesGuard, async (req, res) => {
   const ctx = ctxOf(req);
-  const { pageKeys } = z.object({ pageKeys: z.array(z.string()).max(2000) }).parse(req.body);
-  const wanted = (await allPages()).filter((p) => p.depth === 2 && pageKeys.includes(p.key));
+  const { pageKeys } = z.object({ pageKeys: z.array(z.string()).max(MAX_PAGE_KEYS) }).parse(req.body);
+  const wanted = (await allPages()).filter((p) => p.depth === SCREEN_DEPTH && pageKeys.includes(p.key));
   await db.transaction(async (tx) => {
     await tx.delete(orgPages).where(eq(orgPages.orgId, ctx.orgId));
     if (wanted.length) await tx.insert(orgPages).values(wanted.map((p) => ({ orgId: ctx.orgId, pageId: p.id })));
@@ -62,7 +65,7 @@ securityRouter.get('/roles/:id/permissions', permGuard, async (req, res) => {
   const role = await rolesCrud.findRaw(ctx, Number(req.params.id));
   const granted = new Map((await db.select().from(rolePermissions).where(eq(rolePermissions.roleId, role.id as number))).map((r) => [r.pageId, r.level]));
   const data = (await allPages())
-    .filter((p) => p.depth >= 2)
+    .filter((p) => p.depth >= SCREEN_DEPTH)
     .map((p) => ({ pageKey: p.key, name: p.name, menu: p.menu, parentKey: p.parentKey, depth: p.depth, selected: role.isSuperAdmin ? true : granted.has(p.id), level: role.isSuperAdmin ? 'full' : (granted.get(p.id) ?? 'readonly') }));
   res.json({ data });
 });
@@ -70,8 +73,8 @@ securityRouter.put('/roles/:id/permissions', permGuard, async (req, res) => {
   const ctx = ctxOf(req);
   const role = await rolesCrud.findRaw(ctx, Number(req.params.id));
   if (role.isSuperAdmin) throw rule('INVALID_STATE', 'The Super Admin role always has every permission');
-  const { permissions } = z.object({ permissions: z.array(z.object({ pageKey: z.string(), level: z.enum(['readonly', 'full']) })).max(2000) }).parse(req.body);
-  const byKey = new Map((await allPages()).filter((p) => p.depth >= 2).map((p) => [p.key, p.id]));
+  const { permissions } = z.object({ permissions: z.array(z.object({ pageKey: z.string(), level: z.enum(['readonly', 'full']) })).max(MAX_PAGE_KEYS) }).parse(req.body);
+  const byKey = new Map((await allPages()).filter((p) => p.depth >= SCREEN_DEPTH).map((p) => [p.key, p.id]));
   const values = permissions.filter((p) => byKey.has(p.pageKey)).map((p) => ({ roleId: role.id as number, pageId: byKey.get(p.pageKey) as number, level: p.level }));
   await db.transaction(async (tx) => {
     await tx.delete(rolePermissions).where(eq(rolePermissions.roleId, role.id as number));
@@ -84,6 +87,7 @@ securityRouter.put('/roles/:id/permissions', permGuard, async (req, res) => {
 // ---- Login users ------------------------------------------------------------------------------------------
 const userBase = z.object({
   username: zText.optional(),
+  userName: zText.optional(),
   fullName: zText.optional(),
   email: zOptText.optional(),
   roleId: zId,
@@ -111,12 +115,11 @@ const usersCrud = buildCrud({
 
 async function prepareUser(data: Row, ctx: Ctx, tx: typeof db, isCreate: boolean): Promise<Row> {
   const out: Row = {};
+  const loginName = (data.username ?? data.userName) as string | undefined;
   if (data.password !== undefined) {
     if (data.confirmPassword !== undefined && data.confirmPassword !== data.password) throw fieldError('confirmPassword', 'Passwords do not match');
     out.passwordHash = await hashPassword(data.password as string);
   }
-  delete data.password;
-  delete data.confirmPassword;
   const [role] = await tx.select().from(roles).where(and(eq(roles.id, data.roleId as number), eq(roles.orgId, ctx.orgId)));
   if (!role) throw fieldError('roleId', 'Role not found');
   if (role.isSuperAdmin && !ctx.isSuperAdmin) throw forbidden('Only a Super Admin can assign the Super Admin role');
@@ -125,13 +128,13 @@ async function prepareUser(data: Row, ctx: Ctx, tx: typeof db, isCreate: boolean
     if (!emp) throw fieldError('employeeId', 'Employee not found');
     // The login name of an employee is the employee code.
     if (isCreate) {
-      out.username = data.username ?? emp.code;
+      out.username = loginName ?? emp.code;
       out.fullName = data.fullName ?? emp.name;
     }
   }
-  if (isCreate && !(out.username ?? data.username)) throw fieldError('username', 'Required');
+  if (isCreate && !(out.username ?? loginName)) throw fieldError('username', 'Required');
   if (isCreate && !(out.fullName ?? data.fullName)) throw fieldError('fullName', 'Required');
-  return out;
+  return { ...out, ...(loginName ? { username: loginName } : {}), password: undefined, confirmPassword: undefined, userName: undefined };
 }
 export const usersRouter = Router();
 usersRouter.post('/:id/reset-password', requirePage('security.user-list'), async (req, res) => {
@@ -139,7 +142,7 @@ usersRouter.post('/:id/reset-password', requirePage('security.user-list'), async
   const existing = await usersCrud.findRaw(ctx, Number(req.params.id));
   const { password } = z.object({ password: passwordPolicy }).parse(req.body);
   await db.update(users).set({ passwordHash: await hashPassword(password), failedLoginCount: 0, lockedUntil: null, updatedBy: ctx.userId, updatedAt: new Date() }).where(eq(users.id, existing.id as number));
-  res.status(204).end();
+  res.status(HTTP_NO_CONTENT).end();
 });
 usersRouter.use(usersCrud.router());
 

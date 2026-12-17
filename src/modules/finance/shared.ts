@@ -14,17 +14,11 @@ export type Row = Record<string, unknown>;
 export type Member = typeof members.$inferSelect;
 export type Center = typeof centers.$inferSelect;
 
-export const HTTP_CREATED = 201;
-export const HTTP_NO_CONTENT = 204;
+export { HTTP_CREATED, HTTP_NO_CONTENT } from '../../lib/http.js';
 
 export const rowsOf = (result: unknown): Row[] => (result as { rows: Row[] }).rows;
 
-/**
- * Turns a search text into an ILIKE pattern, escaping the wildcard characters.
- * Example: "50%_a" becomes "%50\%\_a%"; plain "rahim" becomes "%rahim%".
- * https://regex101.com/?regex=%5B%25_%5C%5C%5D&testString=50%25_a
- */
-export const likePattern = (q: string): string => `%${q.replace(/[%_\\]/g, (ch) => `\\${ch}`)}%`;
+export { likePattern } from '../../lib/sql.js';
 
 export async function loanInScope(ctx: Ctx, loanId: number, tx: DbOrTx = db, path = 'loanId'): Promise<Loan> {
   const [loan] = await tx.select().from(loans).where(and(eq(loans.id, loanId), eq(loans.orgId, ctx.orgId), inArray(loans.officeId, ctx.officeIds)));

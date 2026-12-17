@@ -169,7 +169,7 @@ export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adm
   await db.insert(s.settings).values([
     { orgId, key: 'holiday.weekly', value: [5] },
     { orgId, key: 'loan.allow_dual', value: false },
-    { orgId, key: 'help.links', value: { manual: null, reportTools: null, memberPortal: null, mobileApp: null } },
+    { orgId, key: 'help.links', value: { manual: null, reportTools: null, reportToolsManual: null, memberPortal: null, mobileApp: null } },
   ]).onConflictDoNothing();
 
   if (opts.demo) {

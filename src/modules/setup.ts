@@ -8,6 +8,7 @@ import {
 import { ctxOf } from '../lib/context.js';
 import { buildCrud } from '../lib/crud.js';
 import { forbidden } from '../lib/errors.js';
+import { HTTP_CREATED, HTTP_NO_CONTENT } from '../lib/http.js';
 import { autoSchema, zId } from '../lib/zod.js';
 import { requirePage } from '../middleware/auth.js';
 
@@ -62,16 +63,27 @@ setupRouter.use('/approval-ceilings', ceilingsCrud.router());
 setupRouter.use('/product-account-map', productMapCrud.router());
 
 // ---- Application settings -------------------------------------------------------------------------------
+const SETTING_NOTES: Readonly<Record<string, string>> = {
+  'holiday.weekly': 'Weekly holidays as day numbers, 0 = Sunday to 6 = Saturday',
+  'loan.allow_dual': 'Allow a member to hold two open loans of the same product',
+  'help.links': 'Links shown on the Help menu',
+};
+/**
+ * A setting key: starts with a letter, then letters, digits, dot, dash or underscore.
+ * Example: "holiday.weekly" is accepted; "9lives" and "a b" are rejected.
+ * https://regex101.com/?regex=%5E%5Ba-z%5D%5Ba-z0-9_.-%5D%7B1%2C60%7D%24&flags=i&testString=holiday.weekly
+ */
+const SETTING_KEY = /^[a-z][a-z0-9_.-]{1,60}$/i;
 const settingsRouter = Router();
 settingsRouter.use(requirePage('setup.application-settings', 'setup.schedulers', 'setup.time-setup', 'setup.familygrace'));
 settingsRouter.get('/', async (req, res) => {
   const rows = await db.select().from(settings).where(eq(settings.orgId, ctxOf(req).orgId));
-  res.json({ data: Object.fromEntries(rows.map((r) => [r.key, r.value])) });
+  res.json({ data: rows.map((r) => ({ key: r.key, value: r.value, description: SETTING_NOTES[r.key] ?? null })) });
 });
 settingsRouter.put('/:key', async (req, res) => {
   const ctx = ctxOf(req);
-  const { value } = z.object({ value: z.any() }).parse(req.body);
-  const key = z.string().regex(/^[a-z][a-z0-9_.-]{1,60}$/i).parse(req.params.key);
+  const { value } = z.object({ value: z.unknown() }).parse(req.body);
+  const key = z.string().regex(SETTING_KEY).parse(req.params.key);
   await db
     .insert(settings)
     .values({ orgId: ctx.orgId, key, value, createdBy: ctx.userId, updatedBy: ctx.userId })
@@ -107,13 +119,13 @@ mapRouter.post('/', async (req, res) => {
   if (valid.length) {
     await db.insert(officeAccountMap).values(valid.map((a) => ({ officeId: body.officeId, accountId: a.id, createdBy: ctx.userId }))).onConflictDoNothing();
   }
-  res.status(201).json({ data: { added: valid.length } });
+  res.status(HTTP_CREATED).json({ data: { added: valid.length } });
 });
 mapRouter.delete('/', async (req, res) => {
   const ctx = ctxOf(req);
   const body = mapBody.parse(req.body);
   if (!ctx.officeIds.includes(body.officeId)) throw forbidden('That office is outside your working area');
   await db.delete(officeAccountMap).where(and(eq(officeAccountMap.officeId, body.officeId), inArray(officeAccountMap.accountId, body.accountIds)));
-  res.status(204).end();
+  res.status(HTTP_NO_CONTENT).end();
 });
 setupRouter.use('/office-account-map', mapRouter);
