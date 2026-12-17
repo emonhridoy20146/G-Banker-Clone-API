@@ -122,6 +122,12 @@ export async function selectOffice(ctx: Ctx, officeId: number, meta: Meta) {
   return { ...(await issueTokens(user, officeId, meta)), user: await publicUser(user), offices: available, needsOfficeSelection: false };
 }
 
+export async function myOffices(ctx: Ctx) {
+  const [user] = await db.select().from(users).where(eq(users.id, ctx.userId));
+  if (!user?.isActive) throw unauthenticated();
+  return userOffices(user);
+}
+
 export async function refresh(rawToken: string, meta: Meta) {
   const hash = hashToken(rawToken);
   const [row] = await db

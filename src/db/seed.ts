@@ -186,7 +186,7 @@ export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adm
     const employee = await upsertCode<{ id: number }>(s.employees, { code: '0001', officeId: branch.id, name: 'Demo Field Officer', designationId: fo?.id, gender: 'F', joiningDate: '2020-01-01', address: 'Main Branch' });
     const [center] = await db.select().from(s.centers).where(and(eq(s.centers.officeId, branch.id), eq(s.centers.code, '0001')));
     if (!center) {
-      await db.insert(s.centers).values({ orgId, officeId: branch.id, code: '0001', name: 'Demo Samity', samityType: 'female', collectionType: 'regular', employeeId: employee.id, collectionDay: 6, openingDate: '2020-01-01', categoryId: category.id });
+      await db.insert(s.centers).values({ orgId, officeId: branch.id, code: '0001', name: 'Demo Samity', samityType: 'female', collectionType: 'R', employeeId: employee.id, collectionDay: 6, openingDate: '2020-01-01', categoryId: category.id });
       await db.insert(s.counters).values({ orgId, scope: `center:${branch.id}`, key: 'code', value: 1 }).onConflictDoNothing();
     }
     const [group] = await db.select().from(s.groups).where(and(eq(s.groups.officeId, branch.id), eq(s.groups.code, '01')));

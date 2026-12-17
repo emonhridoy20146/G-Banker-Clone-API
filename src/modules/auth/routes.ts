@@ -26,6 +26,9 @@ authRouter.post('/select-office', authenticate({ allowNoOffice: true }), async (
 authRouter.get('/me', authenticate(), async (req, res) => {
   res.json({ data: await svc.me(ctxOf(req)) });
 });
+authRouter.get('/offices', authenticate({ allowNoOffice: true }), async (req, res) => {
+  res.json({ data: await svc.myOffices(ctxOf(req)) });
+});
 authRouter.get('/menu', authenticate(), async (req, res) => {
   res.json({ data: await svc.menu(ctxOf(req)) });
 });

@@ -33,3 +33,14 @@ export async function lastClosedDay(officeId: number, tx: DbOrTx = db): Promise<
     .limit(1);
   return day;
 }
+
+/**
+ * Call after any financial write on an open day: the day's auto vouchers (and therefore the ledger) are no
+ * longer up to date, so the day cannot be completed until the processes are run again.
+ */
+export async function markDayDirty(tx: DbOrTx, dayId: number, what: 'transactions' | 'vouchers' = 'transactions'): Promise<void> {
+  await tx
+    .update(businessDays)
+    .set(what === 'transactions' ? { autoVouchersAt: null, ledgerPostedAt: null } : { ledgerPostedAt: null })
+    .where(eq(businessDays.id, dayId));
+}

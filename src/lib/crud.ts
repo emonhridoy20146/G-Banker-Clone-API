@@ -3,7 +3,7 @@ import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { Router, type Request } from 'express';
 import type { z } from 'zod';
 import { db, type DbOrTx } from '../db/client.js';
-import { requirePage } from '../middleware/auth.js';
+import { requireAccess } from '../middleware/auth.js';
 import { ctxOf, type Ctx } from './context.js';
 import { forbidden, notFound } from './errors.js';
 
@@ -17,6 +17,8 @@ export interface Relation {
   table: PgTable;
   /** Properties copied into the embedded object. Default: id, code, name. */
   fields?: string[];
+  /** Column used as `name` when the table has no `name` column. */
+  nameField?: string;
 }
 
 export interface ListQuery {
@@ -55,12 +57,24 @@ export async function attach<T extends Row>(rows: T[], relations: Record<string,
     const map = new Map<number, Row>();
     if (ids.length) {
       const selection: Record<string, PgColumn> = {};
-      for (const f of ['id', ...fields]) {
+      for (const f of ['id', ...fields, ...(rel.nameField ? [rel.nameField] : [])]) {
         const c = col(rel.table, f);
         if (c) selection[f] = c;
       }
       const found = await tx.select(selection).from(rel.table).where(inArray(col(rel.table, 'id') as PgColumn, ids));
-      for (const f of found) map.set(f.id as number, f);
+      for (const f of found) {
+        // Every embedded object carries id, code and name, even when the table has only one of the two labels.
+        if (!rel.fields) {
+          if (rel.nameField) {
+            f.name = f[rel.nameField] ?? null;
+            delete f[rel.nameField];
+          }
+          f.code = f.code ?? null;
+          f.name = f.name ?? f.code ?? null;
+          if (f.code === null && !col(rel.table, 'code')) f.code = (f.name as string | null) ?? null;
+        }
+        map.set(f.id as number, f);
+      }
     }
     for (const r of rows) (r as Row)[name] = map.get(r[rel.fk] as number) ?? null;
   }
@@ -71,6 +85,10 @@ export interface CrudOptions<S extends z.ZodType> {
   table: PgTable;
   /** Page keys that guard the resource (any grants read; `full` on any grants write). */
   pageKeys: string[];
+  /** Page keys that grant read access only (never write). */
+  readOnlyPageKeys?: string[];
+  /** Master data used by selects everywhere: any signed-in user may read it (writes still need `pageKeys`). */
+  publicRead?: boolean;
   /** `org`: rows of the organisation. `office`: rows of the session's offices. `global`: no tenant column. */
   scope?: 'org' | 'office' | 'global';
   schema: S;
@@ -239,7 +257,7 @@ export function buildCrud<S extends z.ZodType>(opts: CrudOptions<S>) {
 
   function router(): Router {
     const r = Router();
-    r.use(requirePage(...opts.pageKeys));
+    r.use(requireAccess(opts.pageKeys, opts.readOnlyPageKeys, opts.publicRead));
     if (methods.has('list')) r.get('/', async (req, res) => void res.json(await list(ctxOf(req), parseListQuery(req))));
     if (methods.has('create')) r.post('/', async (req, res) => void res.status(201).json({ data: await create(ctxOf(req), req.body) }));
     if (methods.has('get')) r.get('/:id', async (req, res) => void res.json({ data: await get(ctxOf(req), Number(req.params.id)) }));

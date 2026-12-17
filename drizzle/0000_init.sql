@@ -175,13 +175,13 @@ CREATE TABLE "holidays" (
 	"org_id" bigint NOT NULL,
 	"office_id" bigint,
 	"holiday_type" text NOT NULL,
-	"business_date" date NOT NULL,
+	"holiday_date" date NOT NULL,
 	"description" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"created_by" bigint,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_by" bigint,
-	CONSTRAINT "holidays_uq" UNIQUE NULLS NOT DISTINCT("org_id","office_id","business_date")
+	CONSTRAINT "holidays_uq" UNIQUE NULLS NOT DISTINCT("org_id","office_id","holiday_date")
 );
 --> statement-breakpoint
 CREATE TABLE "investors" (
@@ -275,7 +275,7 @@ CREATE TABLE "centers" (
 	"center_type" text DEFAULT 'samity' NOT NULL,
 	"samity_type" text,
 	"collection_type" text,
-	"location" text,
+	"location_id" bigint,
 	"employee_id" bigint,
 	"collection_day" integer,
 	"collection_date" date,
@@ -388,11 +388,11 @@ CREATE TABLE "member_asset_infos" (
 	"other_livestock" integer DEFAULT 0 NOT NULL,
 	"bed" integer DEFAULT 0 NOT NULL,
 	"chair" integer DEFAULT 0 NOT NULL,
-	"table" integer DEFAULT 0 NOT NULL,
+	"table_count" integer DEFAULT 0 NOT NULL,
 	"cycle" integer DEFAULT 0 NOT NULL,
 	"radio" integer DEFAULT 0 NOT NULL,
 	"ornament" integer DEFAULT 0 NOT NULL,
-	"other_assets" integer DEFAULT 0 NOT NULL,
+	"other_asset" integer DEFAULT 0 NOT NULL,
 	"agri_land_decimal" numeric(12, 2) DEFAULT '0' NOT NULL,
 	"pond_land_decimal" numeric(12, 2) DEFAULT '0' NOT NULL,
 	"fallow_land_decimal" numeric(12, 2) DEFAULT '0' NOT NULL,
@@ -410,7 +410,7 @@ CREATE TABLE "member_categories" (
 	"name" text NOT NULL,
 	"short_name" text,
 	"name_bn" text,
-	"savings_code" text,
+	"savings_product_code" text,
 	"admission_fee" numeric(18, 2) DEFAULT '0' NOT NULL,
 	"loan_form_fee" numeric(18, 2) DEFAULT '0' NOT NULL,
 	"passbook_fee" numeric(18, 2) DEFAULT '0' NOT NULL,
@@ -426,19 +426,19 @@ CREATE TABLE "member_family_members" (
 	"name" text NOT NULL,
 	"age" integer,
 	"gender" text,
-	"relationship" text,
+	"relation" text,
 	"occupation" text,
 	"second_occupation" text,
 	"can_write_letter" boolean DEFAULT false NOT NULL,
 	"can_write_address" boolean DEFAULT false NOT NULL,
 	"finished_class_five" boolean DEFAULT false NOT NULL,
-	"dropped_before_class_five" boolean DEFAULT false NOT NULL,
-	"is_studying" boolean DEFAULT false NOT NULL,
+	"dropped_before_five" boolean DEFAULT false NOT NULL,
+	"studying" boolean DEFAULT false NOT NULL,
 	"can_sign" boolean DEFAULT false NOT NULL,
 	"national_id" text,
-	"mobile_no" text,
+	"mobile" text,
 	"marital_status" text,
-	"physical_disability" boolean DEFAULT false NOT NULL,
+	"disabled" boolean DEFAULT false NOT NULL,
 	"social_security" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"created_by" bigint,
@@ -456,9 +456,9 @@ CREATE TABLE "member_house_infos" (
 	"house_count" integer DEFAULT 0 NOT NULL,
 	"main_house_rooms" integer DEFAULT 0 NOT NULL,
 	"other_houses" text,
-	"roof_material" text,
-	"wall_material" text,
-	"floor_material" text,
+	"roof_note" text,
+	"wall_note" text,
+	"floor_note" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"created_by" bigint,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -469,16 +469,7 @@ CREATE TABLE "member_house_infos" (
 CREATE TABLE "member_land_infos" (
 	"id" bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "member_land_infos_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1),
 	"member_id" bigint NOT NULL,
-	"land_vita" boolean DEFAULT false NOT NULL,
-	"land_krishi" boolean DEFAULT false NOT NULL,
-	"land_bagan" boolean DEFAULT false NOT NULL,
-	"land_pukur" boolean DEFAULT false NOT NULL,
-	"land_onabadi" boolean DEFAULT false NOT NULL,
-	"land_bondhok_deya" boolean DEFAULT false NOT NULL,
-	"land_borga_deya" boolean DEFAULT false NOT NULL,
-	"land_bondhok_neya" boolean DEFAULT false NOT NULL,
-	"land_borga_neya" boolean DEFAULT false NOT NULL,
-	"khash_land" boolean DEFAULT false NOT NULL,
+	"land_types" text[] DEFAULT '{}' NOT NULL,
 	"borga_condition" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"created_by" bigint,
@@ -546,19 +537,19 @@ CREATE TABLE "members" (
 	"per_address" text,
 	"national_id" text,
 	"smart_card_no" text,
-	"other_id_type" text,
+	"ident_type_id" text,
 	"other_id_no" text,
 	"birth_date" date,
-	"place_of_birth" text,
+	"place_of_birth_id" bigint,
 	"citizenship" text,
 	"gender" text,
-	"admission_date" date NOT NULL,
+	"joining_date" date NOT NULL,
 	"home_type" text,
 	"education" text,
 	"family_member_count" integer DEFAULT 0 NOT NULL,
 	"email" text,
 	"phone" text,
-	"family_phone" text,
+	"family_contact_no" text,
 	"reference_name" text,
 	"co_applicant_name" text,
 	"occupation" text,
@@ -572,6 +563,7 @@ CREATE TABLE "members" (
 	"thumb_file_id" bigint,
 	"signature_file_id" bigint,
 	"status" text DEFAULT 'pending' NOT NULL,
+	"approval_date" date,
 	"approved_at" timestamp with time zone,
 	"approved_by" bigint,
 	"admission_fee" numeric(18, 2) DEFAULT '0' NOT NULL,
@@ -617,17 +609,17 @@ CREATE TABLE "working_area_logs" (
 	"id" bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "working_area_logs_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1),
 	"org_id" bigint NOT NULL,
 	"office_id" bigint NOT NULL,
-	"program" text,
+	"program_id" bigint,
 	"working_area" text,
 	"no_of_upazila" integer DEFAULT 0 NOT NULL,
 	"no_of_municipality" integer DEFAULT 0 NOT NULL,
 	"no_of_village" integer DEFAULT 0 NOT NULL,
-	"self_emp_male" integer DEFAULT 0 NOT NULL,
-	"self_emp_female" integer DEFAULT 0 NOT NULL,
-	"paid_emp_male" integer DEFAULT 0 NOT NULL,
-	"paid_emp_female" integer DEFAULT 0 NOT NULL,
-	"paid_emp_outside_male" integer DEFAULT 0 NOT NULL,
-	"paid_emp_outside_female" integer DEFAULT 0 NOT NULL,
+	"self_employment_male" integer DEFAULT 0 NOT NULL,
+	"self_employment_female" integer DEFAULT 0 NOT NULL,
+	"paid_employment_male" integer DEFAULT 0 NOT NULL,
+	"paid_employment_female" integer DEFAULT 0 NOT NULL,
+	"paid_employment_outside_male" integer DEFAULT 0 NOT NULL,
+	"paid_employment_outside_female" integer DEFAULT 0 NOT NULL,
 	"entry_date" date,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"created_by" bigint,
@@ -758,7 +750,7 @@ CREATE TABLE "loans" (
 	"loan_no" text NOT NULL,
 	"loan_term" integer DEFAULT 1 NOT NULL,
 	"frequency_mode" text DEFAULT 'W' NOT NULL,
-	"disbursement_type" text DEFAULT 'once' NOT NULL,
+	"disbursement_type" text DEFAULT 'full' NOT NULL,
 	"applied_amount" numeric(18, 2) DEFAULT '0' NOT NULL,
 	"approved_amount" numeric(18, 2) DEFAULT '0' NOT NULL,
 	"principal_amount" numeric(18, 2) DEFAULT '0' NOT NULL,
@@ -773,7 +765,7 @@ CREATE TABLE "loans" (
 	"trans_type" text DEFAULT 'cash' NOT NULL,
 	"bank_account_id" bigint,
 	"bank_name" text,
-	"branch_name" text,
+	"bank_branch" text,
 	"cheque_no" text,
 	"cheque_issue_date" date,
 	"emp_self_full_male" integer DEFAULT 0 NOT NULL,
@@ -879,6 +871,24 @@ CREATE TABLE "savings_accounts" (
 	"updated_by" bigint
 );
 --> statement-breakpoint
+CREATE TABLE "savings_interest_calcs" (
+	"id" bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "savings_interest_calcs_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1),
+	"org_id" bigint NOT NULL,
+	"office_id" bigint NOT NULL,
+	"savings_account_id" bigint NOT NULL,
+	"period_start" date NOT NULL,
+	"period_end" date NOT NULL,
+	"balance" numeric(18, 2) DEFAULT '0' NOT NULL,
+	"interest_rate" numeric(9, 4) DEFAULT '0' NOT NULL,
+	"interest" numeric(18, 2) DEFAULT '0' NOT NULL,
+	"is_added" boolean DEFAULT false NOT NULL,
+	"added_date" date,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"created_by" bigint,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_by" bigint
+);
+--> statement-breakpoint
 CREATE TABLE "savings_nominees" (
 	"id" bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "savings_nominees_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1),
 	"savings_account_id" bigint NOT NULL,
@@ -886,7 +896,7 @@ CREATE TABLE "savings_nominees" (
 	"father_name" text,
 	"relation" text,
 	"address" text,
-	"allocation_pct" numeric(9, 4) DEFAULT '0' NOT NULL,
+	"allocation" numeric(9, 4) DEFAULT '0' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"created_by" bigint,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -1173,7 +1183,7 @@ CREATE TABLE "mra_training_summaries" (
 	"office_id" bigint NOT NULL,
 	"training_type" text,
 	"training_date" date NOT NULL,
-	"no_of_participants" integer DEFAULT 0 NOT NULL,
+	"participants" integer DEFAULT 0 NOT NULL,
 	"course_name" text,
 	"cost_general_fund" numeric(18, 2) DEFAULT '0' NOT NULL,
 	"cost_micro_finance" numeric(18, 2) DEFAULT '0' NOT NULL,
@@ -1195,14 +1205,14 @@ CREATE TABLE "mra_welfare_activities" (
 	"org_id" bigint NOT NULL,
 	"office_id" bigint NOT NULL,
 	"activity_date" date NOT NULL,
-	"activity" text,
+	"activity_name" text,
 	"surplus_microfinance" numeric(18, 2) DEFAULT '0' NOT NULL,
 	"surplus_other" numeric(18, 2) DEFAULT '0' NOT NULL,
 	"own_fund" numeric(18, 2) DEFAULT '0' NOT NULL,
 	"donation" numeric(18, 2) DEFAULT '0' NOT NULL,
 	"other_source" numeric(18, 2) DEFAULT '0' NOT NULL,
-	"area_covered" text,
-	"no_of_beneficiaries" integer DEFAULT 0 NOT NULL,
+	"covering_area" text,
+	"beneficiaries" integer DEFAULT 0 NOT NULL,
 	"duration" text,
 	"expenditure" numeric(18, 2) DEFAULT '0' NOT NULL,
 	"surplus_deficit" numeric(18, 2) DEFAULT '0' NOT NULL,
@@ -1441,6 +1451,7 @@ ALTER TABLE "passbook_stocks" ADD CONSTRAINT "passbook_stocks_org_id_organizatio
 ALTER TABLE "passbook_stocks" ADD CONSTRAINT "passbook_stocks_office_id_offices_id_fk" FOREIGN KEY ("office_id") REFERENCES "public"."offices"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "working_area_logs" ADD CONSTRAINT "working_area_logs_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "working_area_logs" ADD CONSTRAINT "working_area_logs_office_id_offices_id_fk" FOREIGN KEY ("office_id") REFERENCES "public"."offices"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "working_area_logs" ADD CONSTRAINT "working_area_logs_program_id_member_categories_id_fk" FOREIGN KEY ("program_id") REFERENCES "public"."member_categories"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "account_closes" ADD CONSTRAINT "account_closes_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "account_closes" ADD CONSTRAINT "account_closes_office_id_offices_id_fk" FOREIGN KEY ("office_id") REFERENCES "public"."offices"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "account_closes" ADD CONSTRAINT "account_closes_center_id_centers_id_fk" FOREIGN KEY ("center_id") REFERENCES "public"."centers"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -1501,6 +1512,9 @@ ALTER TABLE "savings_accounts" ADD CONSTRAINT "savings_accounts_center_id_center
 ALTER TABLE "savings_accounts" ADD CONSTRAINT "savings_accounts_member_id_members_id_fk" FOREIGN KEY ("member_id") REFERENCES "public"."members"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "savings_accounts" ADD CONSTRAINT "savings_accounts_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "savings_accounts" ADD CONSTRAINT "savings_accounts_ref_employee_id_employees_id_fk" FOREIGN KEY ("ref_employee_id") REFERENCES "public"."employees"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "savings_interest_calcs" ADD CONSTRAINT "savings_interest_calcs_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "savings_interest_calcs" ADD CONSTRAINT "savings_interest_calcs_office_id_offices_id_fk" FOREIGN KEY ("office_id") REFERENCES "public"."offices"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "savings_interest_calcs" ADD CONSTRAINT "savings_interest_calcs_savings_account_id_savings_accounts_id_fk" FOREIGN KEY ("savings_account_id") REFERENCES "public"."savings_accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "savings_nominees" ADD CONSTRAINT "savings_nominees_savings_account_id_savings_accounts_id_fk" FOREIGN KEY ("savings_account_id") REFERENCES "public"."savings_accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "savings_transactions" ADD CONSTRAINT "savings_transactions_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "savings_transactions" ADD CONSTRAINT "savings_transactions_office_id_offices_id_fk" FOREIGN KEY ("office_id") REFERENCES "public"."offices"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -1620,6 +1634,8 @@ CREATE UNIQUE INDEX "period_closings_uq" ON "period_closings" USING btree ("offi
 CREATE UNIQUE INDEX "savings_accounts_uq" ON "savings_accounts" USING btree ("member_id","product_id","account_no");--> statement-breakpoint
 CREATE INDEX "savings_accounts_center_idx" ON "savings_accounts" USING btree ("center_id");--> statement-breakpoint
 CREATE INDEX "savings_accounts_office_idx" ON "savings_accounts" USING btree ("office_id","status");--> statement-breakpoint
+CREATE UNIQUE INDEX "savings_interest_calcs_uq" ON "savings_interest_calcs" USING btree ("savings_account_id","period_end");--> statement-breakpoint
+CREATE INDEX "savings_interest_calcs_office_idx" ON "savings_interest_calcs" USING btree ("office_id","period_end");--> statement-breakpoint
 CREATE INDEX "savings_nominees_account_idx" ON "savings_nominees" USING btree ("savings_account_id");--> statement-breakpoint
 CREATE INDEX "savings_trx_office_date_idx" ON "savings_transactions" USING btree ("office_id","business_date");--> statement-breakpoint
 CREATE INDEX "savings_trx_account_idx" ON "savings_transactions" USING btree ("savings_account_id","business_date");--> statement-breakpoint

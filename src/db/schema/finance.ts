@@ -53,7 +53,7 @@ export const savingsNominees = pgTable(
     fatherName: text('father_name'),
     relation: text('relation'),
     address: text('address'),
-    allocationPct: rate('allocation_pct'),
+    allocation: rate('allocation'),
     ...audit(),
   },
   (t) => [index('savings_nominees_account_idx').on(t.savingsAccountId)],
@@ -109,7 +109,7 @@ export const loans = pgTable(
     loanNo: text('loan_no').notNull(),
     loanTerm: integer('loan_term').notNull().default(1),
     frequencyMode: text('frequency_mode').notNull().default('W'),
-    disbursementType: text('disbursement_type').notNull().default('once'),
+    disbursementType: text('disbursement_type').notNull().default('full'),
     appliedAmount: money('applied_amount'),
     approvedAmount: money('approved_amount'),
     principalAmount: money('principal_amount'),
@@ -124,7 +124,7 @@ export const loans = pgTable(
     transType: text('trans_type').notNull().default('cash'),
     bankAccountId: ref('bank_account_id').references(() => accCharts.id),
     bankName: text('bank_name'),
-    branchName: text('branch_name'),
+    bankBranch: text('bank_branch'),
     chequeNo: text('cheque_no'),
     chequeIssueDate: date('cheque_issue_date'),
     empSelfFullMale: int0('emp_self_full_male'),
@@ -336,4 +336,24 @@ export const periodClosings = pgTable(
     closedBy: ref('closed_by'),
   },
   (t) => [uniqueIndex('period_closings_uq').on(t.officeId, t.kind, t.periodEnd)],
+);
+
+/** Result of "Half Yearly Saving Interest" (calculation), posted later by "Add Half Yearly Saving Interest". */
+export const savingsInterestCalcs = pgTable(
+  'savings_interest_calcs',
+  {
+    id: id(),
+    orgId: org(),
+    officeId: office(),
+    savingsAccountId: ref('savings_account_id').notNull().references(() => savingsAccounts.id, { onDelete: 'cascade' }),
+    periodStart: date('period_start').notNull(),
+    periodEnd: date('period_end').notNull(),
+    balance: money('balance'),
+    interestRate: rate('interest_rate'),
+    interest: money('interest'),
+    isAdded: flag('is_added'),
+    addedDate: date('added_date'),
+    ...audit(),
+  },
+  (t) => [uniqueIndex('savings_interest_calcs_uq').on(t.savingsAccountId, t.periodEnd), index('savings_interest_calcs_office_idx').on(t.officeId, t.periodEnd)],
 );

@@ -68,11 +68,11 @@ export const holidays = pgTable(
     orgId: org(),
     officeId: ref('office_id').references(() => offices.id),
     holidayType: text('holiday_type').notNull(),
-    businessDate: date('business_date').notNull(),
+    holidayDate: date('holiday_date').notNull(),
     description: text('description'),
     ...audit(),
   },
-  (t) => [unique('holidays_uq').on(t.orgId, t.officeId, t.businessDate).nullsNotDistinct()],
+  (t) => [unique('holidays_uq').on(t.orgId, t.officeId, t.holidayDate).nullsNotDistinct()],
 );
 
 export const designations = pgTable(

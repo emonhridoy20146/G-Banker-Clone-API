@@ -60,12 +60,16 @@ const ACTION: Record<string, string> = { POST: 'create', PUT: 'update', PATCH: '
  * Guards a router with one or more page keys: any of them grants read access, a `full` level on any of them
  * is needed for writes. Successful writes are recorded in the audit trail.
  */
-export const requirePage =
-  (...pageKeys: string[]): RequestHandler =>
+export const requirePage = (...pageKeys: string[]): RequestHandler => requireAccess(pageKeys);
+
+/** Like `requirePage`, with extra page keys that only ever grant read access. */
+export const requireAccess =
+  (pageKeys: string[], readOnlyPageKeys: string[] = [], publicRead = false): RequestHandler =>
   (req: Request, res: Response, next: NextFunction) => {
     const ctx = ctxOf(req);
     const levels = pageKeys.map((k) => ctx.permissions.get(k)).filter(Boolean);
-    if (!levels.length) throw forbidden();
+    const canRead = publicRead || levels.length > 0 || readOnlyPageKeys.some((k) => ctx.permissions.has(k));
+    if (!canRead) throw forbidden();
     if (WRITE.has(req.method)) {
       if (!levels.includes('full')) throw forbidden('This page is read-only for your role');
       const url = req.originalUrl;

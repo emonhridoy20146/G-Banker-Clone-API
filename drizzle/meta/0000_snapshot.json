@@ -1,5 +1,5 @@
 {
-  "id": "ca74d949-753a-4cab-9796-974c63621d62",
+  "id": "deda4724-4f8a-4c3b-9c9b-9ba816d73e12",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1524,8 +1524,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "business_date": {
-          "name": "business_date",
+        "holiday_date": {
+          "name": "holiday_date",
           "type": "date",
           "primaryKey": false,
           "notNull": true
@@ -1600,7 +1600,7 @@
           "columns": [
             "org_id",
             "office_id",
-            "business_date"
+            "holiday_date"
           ]
         }
       },
@@ -2417,9 +2417,9 @@
           "primaryKey": false,
           "notNull": false
         },
-        "location": {
-          "name": "location",
-          "type": "text",
+        "location_id": {
+          "name": "location_id",
+          "type": "bigint",
           "primaryKey": false,
           "notNull": false
         },
@@ -3526,8 +3526,8 @@
           "notNull": true,
           "default": 0
         },
-        "table": {
-          "name": "table",
+        "table_count": {
+          "name": "table_count",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -3554,8 +3554,8 @@
           "notNull": true,
           "default": 0
         },
-        "other_assets": {
-          "name": "other_assets",
+        "other_asset": {
+          "name": "other_asset",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -3690,8 +3690,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "savings_code": {
-          "name": "savings_code",
+        "savings_product_code": {
+          "name": "savings_product_code",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -3833,8 +3833,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "relationship": {
-          "name": "relationship",
+        "relation": {
+          "name": "relation",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -3872,15 +3872,15 @@
           "notNull": true,
           "default": false
         },
-        "dropped_before_class_five": {
-          "name": "dropped_before_class_five",
+        "dropped_before_five": {
+          "name": "dropped_before_five",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
           "default": false
         },
-        "is_studying": {
-          "name": "is_studying",
+        "studying": {
+          "name": "studying",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -3899,8 +3899,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "mobile_no": {
-          "name": "mobile_no",
+        "mobile": {
+          "name": "mobile",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -3911,8 +3911,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "physical_disability": {
-          "name": "physical_disability",
+        "disabled": {
+          "name": "disabled",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -4063,20 +4063,20 @@
           "primaryKey": false,
           "notNull": false
         },
-        "roof_material": {
-          "name": "roof_material",
+        "roof_note": {
+          "name": "roof_note",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "wall_material": {
-          "name": "wall_material",
+        "wall_note": {
+          "name": "wall_note",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "floor_material": {
-          "name": "floor_material",
+        "floor_note": {
+          "name": "floor_note",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -4165,75 +4165,12 @@
           "primaryKey": false,
           "notNull": true
         },
-        "land_vita": {
-          "name": "land_vita",
-          "type": "boolean",
+        "land_types": {
+          "name": "land_types",
+          "type": "text[]",
           "primaryKey": false,
           "notNull": true,
-          "default": false
-        },
-        "land_krishi": {
-          "name": "land_krishi",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "land_bagan": {
-          "name": "land_bagan",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "land_pukur": {
-          "name": "land_pukur",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "land_onabadi": {
-          "name": "land_onabadi",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "land_bondhok_deya": {
-          "name": "land_bondhok_deya",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "land_borga_deya": {
-          "name": "land_borga_deya",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "land_bondhok_neya": {
-          "name": "land_bondhok_neya",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "land_borga_neya": {
-          "name": "land_borga_neya",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "khash_land": {
-          "name": "khash_land",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
+          "default": "'{}'"
         },
         "borga_condition": {
           "name": "borga_condition",
@@ -4732,8 +4669,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "other_id_type": {
-          "name": "other_id_type",
+        "ident_type_id": {
+          "name": "ident_type_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -4750,9 +4687,9 @@
           "primaryKey": false,
           "notNull": false
         },
-        "place_of_birth": {
-          "name": "place_of_birth",
-          "type": "text",
+        "place_of_birth_id": {
+          "name": "place_of_birth_id",
+          "type": "bigint",
           "primaryKey": false,
           "notNull": false
         },
@@ -4768,8 +4705,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "admission_date": {
-          "name": "admission_date",
+        "joining_date": {
+          "name": "joining_date",
           "type": "date",
           "primaryKey": false,
           "notNull": true
@@ -4805,8 +4742,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "family_phone": {
-          "name": "family_phone",
+        "family_contact_no": {
+          "name": "family_contact_no",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -4891,6 +4828,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'pending'"
+        },
+        "approval_date": {
+          "name": "approval_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
         },
         "approved_at": {
           "name": "approved_at",
@@ -5500,9 +5443,9 @@
           "primaryKey": false,
           "notNull": true
         },
-        "program": {
-          "name": "program",
-          "type": "text",
+        "program_id": {
+          "name": "program_id",
+          "type": "bigint",
           "primaryKey": false,
           "notNull": false
         },
@@ -5533,43 +5476,43 @@
           "notNull": true,
           "default": 0
         },
-        "self_emp_male": {
-          "name": "self_emp_male",
+        "self_employment_male": {
+          "name": "self_employment_male",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "default": 0
         },
-        "self_emp_female": {
-          "name": "self_emp_female",
+        "self_employment_female": {
+          "name": "self_employment_female",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "default": 0
         },
-        "paid_emp_male": {
-          "name": "paid_emp_male",
+        "paid_employment_male": {
+          "name": "paid_employment_male",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "default": 0
         },
-        "paid_emp_female": {
-          "name": "paid_emp_female",
+        "paid_employment_female": {
+          "name": "paid_employment_female",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "default": 0
         },
-        "paid_emp_outside_male": {
-          "name": "paid_emp_outside_male",
+        "paid_employment_outside_male": {
+          "name": "paid_employment_outside_male",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "default": 0
         },
-        "paid_emp_outside_female": {
-          "name": "paid_emp_outside_female",
+        "paid_employment_outside_female": {
+          "name": "paid_employment_outside_female",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -5629,6 +5572,19 @@
           "tableTo": "offices",
           "columnsFrom": [
             "office_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "working_area_logs_program_id_member_categories_id_fk": {
+          "name": "working_area_logs_program_id_member_categories_id_fk",
+          "tableFrom": "working_area_logs",
+          "tableTo": "member_categories",
+          "columnsFrom": [
+            "program_id"
           ],
           "columnsTo": [
             "id"
@@ -6975,7 +6931,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'once'"
+          "default": "'full'"
         },
         "applied_amount": {
           "name": "applied_amount",
@@ -7071,8 +7027,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "branch_name": {
-          "name": "branch_name",
+        "bank_branch": {
+          "name": "bank_branch",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -8366,6 +8322,209 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.savings_interest_calcs": {
+      "name": "savings_interest_calcs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "savings_interest_calcs_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854775807",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "office_id": {
+          "name": "office_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "savings_account_id": {
+          "name": "savings_account_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "period_start": {
+          "name": "period_start",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "period_end": {
+          "name": "period_end",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "balance": {
+          "name": "balance",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "interest_rate": {
+          "name": "interest_rate",
+          "type": "numeric(9, 4)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "interest": {
+          "name": "interest",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "is_added": {
+          "name": "is_added",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "added_date": {
+          "name": "added_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "savings_interest_calcs_uq": {
+          "name": "savings_interest_calcs_uq",
+          "columns": [
+            {
+              "expression": "savings_account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "period_end",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "savings_interest_calcs_office_idx": {
+          "name": "savings_interest_calcs_office_idx",
+          "columns": [
+            {
+              "expression": "office_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "period_end",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "savings_interest_calcs_org_id_organizations_id_fk": {
+          "name": "savings_interest_calcs_org_id_organizations_id_fk",
+          "tableFrom": "savings_interest_calcs",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "savings_interest_calcs_office_id_offices_id_fk": {
+          "name": "savings_interest_calcs_office_id_offices_id_fk",
+          "tableFrom": "savings_interest_calcs",
+          "tableTo": "offices",
+          "columnsFrom": [
+            "office_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "savings_interest_calcs_savings_account_id_savings_accounts_id_fk": {
+          "name": "savings_interest_calcs_savings_account_id_savings_accounts_id_fk",
+          "tableFrom": "savings_interest_calcs",
+          "tableTo": "savings_accounts",
+          "columnsFrom": [
+            "savings_account_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.savings_nominees": {
       "name": "savings_nominees",
       "schema": "",
@@ -8417,8 +8576,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "allocation_pct": {
-          "name": "allocation_pct",
+        "allocation": {
+          "name": "allocation",
           "type": "numeric(9, 4)",
           "primaryKey": false,
           "notNull": true,
@@ -11203,8 +11362,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "no_of_participants": {
-          "name": "no_of_participants",
+        "participants": {
+          "name": "participants",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
@@ -11377,8 +11536,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "activity": {
-          "name": "activity",
+        "activity_name": {
+          "name": "activity_name",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -11418,14 +11577,14 @@
           "notNull": true,
           "default": "'0'"
         },
-        "area_covered": {
-          "name": "area_covered",
+        "covering_area": {
+          "name": "covering_area",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "no_of_beneficiaries": {
-          "name": "no_of_beneficiaries",
+        "beneficiaries": {
+          "name": "beneficiaries",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
