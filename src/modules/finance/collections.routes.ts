@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, or, sql, type AnyColumn, type SQL } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 import { db, type DbOrTx } from '../../db/client.js';
@@ -6,7 +6,11 @@ import { accCharts, centers, loanTransactions, loans, members, miscellaneousEntr
 import { markDayDirty, openDay, requireOpenDay } from '../../lib/businessDay.js';
 import { ctxOf, type Ctx } from '../../lib/context.js';
 import { attach, buildCrud, parseListQuery } from '../../lib/crud.js';
+import { mapSeries, eachSeries } from '../../lib/async.js';
+import { today as calendarToday } from '../../lib/dates.js';
 import { fieldError, notFound, rule } from '../../lib/errors.js';
+import { HTTP_CREATED, HTTP_NO_CONTENT } from '../../lib/http.js';
+import { likePattern } from '../../lib/sql.js';
 import { D, m, sum } from '../../lib/money.js';
 import { zId, zMoney, zOptId, zOptText } from '../../lib/zod.js';
 import { requireAccess, requirePage } from '../../middleware/auth.js';
@@ -15,7 +19,19 @@ import { applySavings, reverseSavings } from './savings.service.js';
 
 type Row = Record<string, unknown>;
 const C = 'transactions.collections';
-const like = (q?: string): string | undefined => (q ? `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%` : undefined);
+const MAX_SHEET_ROWS = 2000;
+const like = (q?: string): string | undefined => (q ? likePattern(q) : undefined);
+
+/** Entries of a date range, or of the open business day when no range is given. */
+function dateWindow(column: AnyColumn, raw: Record<string, string>, day: { businessDate: string } | undefined): SQL | undefined {
+  if (raw.dateFrom || raw.dateTo) {
+    return and(raw.dateFrom ? sql`${column} >= ${raw.dateFrom}` : undefined, raw.dateTo ? sql`${column} <= ${raw.dateTo}` : undefined);
+  }
+  return day ? sql`${column} = ${day.businessDate}` : undefined;
+}
+
+const SPECIAL_KIND_LABEL: Readonly<Record<string, string>> = { rebate: 'Rebate', transfer_settlement: 'Transfer' };
+const trxTypeOf = (kind: string, transType: string | null): string => SPECIAL_KIND_LABEL[kind] ?? (transType === 'bank' ? 'Bank' : 'Cash');
 
 async function centerOf(ctx: Ctx, centerId: number, tx: DbOrTx = db) {
   const [center] = await tx.select().from(centers).where(and(eq(centers.id, centerId), eq(centers.orgId, ctx.orgId), inArray(centers.officeId, ctx.officeIds)));
@@ -43,7 +59,7 @@ collectionsRouter.get('/loan-sheet', canLoanSheet, async (req, res) => {
   const q = z.object({ centerId: zId, productId: zOptId.optional(), q: z.string().optional(), sort: z.string().optional(), order: z.string().optional() }).parse(req.query);
   const center = await centerOf(ctx, q.centerId);
   const day = await openDay(db, center.officeId);
-  const asOf = day?.businessDate ?? new Date().toISOString().slice(0, 10);
+  const asOf = day?.businessDate ?? calendarToday();
   const pattern = like(q.q);
   const rows = await db
     .select({ loan: loans, memberCode: members.code, memberName: members.name, memberPhone: members.phone, productCode: products.code, productName: products.name })
@@ -74,32 +90,32 @@ collectionsRouter.get('/loan-sheet', canLoanSheet, async (req, res) => {
   res.json({ data, meta: { businessDate: day?.businessDate ?? null, dayOpen: !!day, total: data.length } });
 });
 
-const loanSheetSchema = z.object({ centerId: zId, rows: z.array(z.object({ loanId: zId, loanPaid: zMoney.default('0.00'), scPaid: zMoney.default('0.00') })).max(2000) });
+const loanSheetSchema = z.object({ centerId: zId, rows: z.array(z.object({ loanId: zId, loanPaid: zMoney.default('0.00'), scPaid: zMoney.default('0.00') })).max(MAX_SHEET_ROWS) });
 collectionsRouter.post('/loan-sheet', canLoanSheet, async (req, res) => {
   const ctx = ctxOf(req);
   const body = loanSheetSchema.parse(req.body);
   const result = await db.transaction(async (tx) => {
     const center = await centerOf(ctx, body.centerId, tx);
     const day = await requireOpenDay(tx, center.officeId);
-    let saved = 0;
-    for (const [i, row] of body.rows.entries()) {
+    const results = await mapSeries(body.rows, async (row, i) => {
       const loan = await loanOf(ctx, row.loanId, tx);
       if (loan.centerId !== center.id) throw fieldError(`rows.${i}.loanId`, 'This loan belongs to another samity');
       // Saving the sheet again replaces what the sheet saved before for that loan.
       const previous = await tx.select().from(loanTransactions).where(and(eq(loanTransactions.loanId, loan.id), eq(loanTransactions.businessDate, day.businessDate), eq(loanTransactions.source, 'sheet')));
-      for (const p of previous) await reversePayment(tx, p);
-      if (D(row.loanPaid).isZero() && D(row.scPaid).isZero()) continue;
+      await eachSeries(previous, (p) => reversePayment(tx, p));
+      if (D(row.loanPaid).isZero() && D(row.scPaid).isZero()) return false;
       const fresh = previous.length ? await loanOf(ctx, row.loanId, tx) : loan;
       await applyPayment(tx, fresh, { principal: row.loanPaid, serviceCharge: row.scPaid, kind: 'collection', source: 'sheet', businessDate: day.businessDate, userId: ctx.userId });
-      saved++;
-    }
+      return true;
+    });
     await markDayDirty(tx, day.id);
-    return { saved, businessDate: day.businessDate };
+    return { saved: results.filter(Boolean).length, businessDate: day.businessDate };
   });
   res.json({ data: result });
 });
 
 // =========================================================================================== savings sheet
+const SCHEME_FILTER: Readonly<Record<string, SQL | undefined>> = { monthly: eq(products.paymentFrequency, 'M'), general: sql`${products.paymentFrequency} <> 'M'` };
 const canSavingsSheet = requirePage(`${C}.savings-collections`, `${C}.monthly-savings-collections`, `${C}.daily-saving-collections`);
 collectionsRouter.get('/savings-sheet', canSavingsSheet, async (req, res) => {
   const ctx = ctxOf(req);
@@ -116,7 +132,7 @@ collectionsRouter.get('/savings-sheet', canSavingsSheet, async (req, res) => {
       and(
         eq(savingsAccounts.centerId, center.id), eq(savingsAccounts.status, 'active'),
         q.productId ? eq(savingsAccounts.productId, q.productId) : undefined,
-        q.scheme === 'monthly' ? eq(products.paymentFrequency, 'M') : q.scheme === 'general' ? sql`${products.paymentFrequency} <> 'M'` : undefined,
+        SCHEME_FILTER[q.scheme],
         pattern ? or(ilike(members.code, pattern), ilike(members.name, pattern)) : undefined,
       ),
     )
@@ -135,25 +151,24 @@ collectionsRouter.get('/savings-sheet', canSavingsSheet, async (req, res) => {
   res.json({ data, meta: { businessDate: day?.businessDate ?? null, dayOpen: !!day, total: data.length } });
 });
 
-const savingsSheetSchema = z.object({ centerId: zId, rows: z.array(z.object({ savingsAccountId: zId, deposit: zMoney.default('0.00'), withdrawal: zMoney.default('0.00') })).max(2000) });
+const savingsSheetSchema = z.object({ centerId: zId, rows: z.array(z.object({ savingsAccountId: zId, deposit: zMoney.default('0.00'), withdrawal: zMoney.default('0.00') })).max(MAX_SHEET_ROWS) });
 collectionsRouter.post('/savings-sheet', canSavingsSheet, async (req, res) => {
   const ctx = ctxOf(req);
   const body = savingsSheetSchema.parse(req.body);
   const result = await db.transaction(async (tx) => {
     const center = await centerOf(ctx, body.centerId, tx);
     const day = await requireOpenDay(tx, center.officeId);
-    let saved = 0;
-    for (const [i, row] of body.rows.entries()) {
+    const results = await mapSeries(body.rows, async (row, i) => {
       const acc = await accountOf(ctx, row.savingsAccountId, tx);
       if (acc.centerId !== center.id) throw fieldError(`rows.${i}.savingsAccountId`, 'This account belongs to another samity');
       const previous = await tx.select().from(savingsTransactions).where(and(eq(savingsTransactions.savingsAccountId, acc.id), eq(savingsTransactions.businessDate, day.businessDate), eq(savingsTransactions.source, 'sheet')));
-      for (const p of previous) await reverseSavings(tx, p);
-      if (D(row.deposit).isZero() && D(row.withdrawal).isZero()) continue;
+      await eachSeries(previous, (p) => reverseSavings(tx, p));
+      if (D(row.deposit).isZero() && D(row.withdrawal).isZero()) return false;
       await applySavings(tx, acc.id, { deposit: row.deposit, withdrawal: row.withdrawal, kind: D(row.deposit).isZero() ? 'withdrawal' : 'deposit', source: 'sheet', businessDate: day.businessDate, userId: ctx.userId });
-      saved++;
-    }
+      return true;
+    });
     await markDayDirty(tx, day.id);
-    return { saved, businessDate: day.businessDate };
+    return { saved: results.filter(Boolean).length, businessDate: day.businessDate };
   });
   res.json({ data: result });
 });
@@ -187,21 +202,20 @@ collectionsRouter.get('/savings-interest-sheet', canInterest, async (req, res) =
 });
 collectionsRouter.post('/savings-interest-sheet', canInterest, async (req, res) => {
   const ctx = ctxOf(req);
-  const body = z.object({ centerId: zId, rows: z.array(z.object({ savingsAccountId: zId, monthlyInterest: zMoney.default('0.00') })).max(2000) }).parse(req.body);
+  const body = z.object({ centerId: zId, rows: z.array(z.object({ savingsAccountId: zId, monthlyInterest: zMoney.default('0.00') })).max(MAX_SHEET_ROWS) }).parse(req.body);
   const result = await db.transaction(async (tx) => {
     const center = await centerOf(ctx, body.centerId, tx);
     const day = await requireOpenDay(tx, center.officeId);
-    let saved = 0;
-    for (const row of body.rows) {
+    const results = await mapSeries(body.rows, async (row) => {
       const acc = await accountOf(ctx, row.savingsAccountId, tx);
       const previous = await tx.select().from(savingsTransactions).where(and(eq(savingsTransactions.savingsAccountId, acc.id), eq(savingsTransactions.businessDate, day.businessDate), eq(savingsTransactions.source, 'interest_update')));
-      for (const p of previous) await reverseSavings(tx, p);
-      if (D(row.monthlyInterest).isZero()) continue;
+      await eachSeries(previous, (p) => reverseSavings(tx, p));
+      if (D(row.monthlyInterest).isZero()) return false;
       await applySavings(tx, acc.id, { interest: row.monthlyInterest, kind: 'interest', source: 'interest_update', transType: 'transfer', businessDate: day.businessDate, userId: ctx.userId });
-      saved++;
-    }
+      return true;
+    });
     await markDayDirty(tx, day.id);
-    return { saved };
+    return { saved: results.filter(Boolean).length };
   });
   res.json({ data: result });
 });
@@ -220,7 +234,7 @@ collectionsRouter.get('/member/:memberId', canMember, async (req, res) => {
   const [member] = await db.select().from(members).where(and(eq(members.id, Number(req.params.memberId) || 0), eq(members.orgId, ctx.orgId), inArray(members.officeId, ctx.officeIds)));
   if (!member) throw notFound('Member');
   const day = await openDay(db, member.officeId);
-  const asOf = day?.businessDate ?? new Date().toISOString().slice(0, 10);
+  const asOf = day?.businessDate ?? calendarToday();
   const loanRows = await db.select().from(loans).where(and(eq(loans.memberId, member.id), eq(loans.status, 'disbursed'))).orderBy(asc(loans.id));
   const due = await recoverable(db, loanRows.map((l) => l.id), asOf);
   const accRows = await db.select().from(savingsAccounts).where(and(eq(savingsAccounts.memberId, member.id), eq(savingsAccounts.status, 'active'))).orderBy(asc(savingsAccounts.id));
@@ -298,28 +312,28 @@ collectionsRouter.post('/', canMember, async (req, res) => {
     const [member] = await tx.select().from(members).where(and(eq(members.id, body.memberId), eq(members.orgId, ctx.orgId), inArray(members.officeId, ctx.officeIds)));
     if (!member) throw fieldError('memberId', 'Member not found');
     const day = await requireOpenDay(tx, member.officeId);
-    const ids: string[] = [];
-    for (const [i, l] of body.loans.entries()) {
+    const loanIds = await mapSeries(body.loans, async (l, i) => {
       const total = l.totalPaid ?? l.paid ?? '0.00';
-      if (D(total).isZero()) continue;
+      if (D(total).isZero()) return null;
       const loan = await loanOf(ctx, l.loanId, tx);
       if (loan.memberId !== member.id) throw fieldError(`loans.${i}.loanId`, 'This loan belongs to another member');
       const split = await splitPayment(tx, loan, total);
       const trx = await applyPayment(tx, loan, { principal: split.principal, serviceCharge: split.sc, kind: 'collection', source: 'member', businessDate: day.businessDate, userId: ctx.userId });
-      ids.push(`loan-${trx.id}`);
-    }
-    for (const [i, s] of body.savings.entries()) {
-      if (D(s.deposit).isZero() && D(s.withdrawal).isZero()) continue;
+      return `loan-${trx.id}`;
+    });
+    const savingsIds = await mapSeries(body.savings, async (s, i) => {
+      if (D(s.deposit).isZero() && D(s.withdrawal).isZero()) return null;
       const acc = await accountOf(ctx, s.savingsAccountId, tx);
       if (acc.memberId !== member.id) throw fieldError(`savings.${i}.savingsAccountId`, 'This account belongs to another member');
       const trx = await applySavings(tx, acc.id, { deposit: s.deposit, withdrawal: s.withdrawal, kind: D(s.deposit).isZero() ? 'withdrawal' : 'deposit', source: 'member', businessDate: day.businessDate, userId: ctx.userId });
-      ids.push(`savings-${trx.id}`);
-    }
+      return `savings-${trx.id}`;
+    });
+    const ids = [...loanIds, ...savingsIds].filter((id): id is string => id !== null);
     if (!ids.length) throw rule('LIMIT_EXCEEDED', 'Enter an amount to collect');
     await markDayDirty(tx, day.id);
     return { ids, businessDate: day.businessDate };
   });
-  res.status(201).json({ data: result });
+  res.status(HTTP_CREATED).json({ data: result });
 });
 
 /** Loads one of today's entries by its `loan-12` / `savings-9` id and checks it can still be changed. */
@@ -375,7 +389,7 @@ collectionsRouter.delete('/:key', canMember, async (req, res) => {
     else await reverseSavings(tx, entry.trx);
     await markDayDirty(tx, entry.day.id);
   });
-  res.status(204).end();
+  res.status(HTTP_NO_CONTENT).end();
 });
 
 // ================================================================================ special loan collections
@@ -401,9 +415,7 @@ specialLoanRouter.get('/', canSpecialLoan, async (req, res) => {
   const where = and(
     eq(loanTransactions.orgId, ctx.orgId), inArray(loanTransactions.officeId, ctx.officeIds), eq(loanTransactions.source, 'special'),
     rebate ? inArray(loanTransactions.kind, ['rebate', 'transfer_settlement']) : eq(loanTransactions.kind, 'special_collection'),
-    lq.raw.dateFrom || lq.raw.dateTo
-      ? and(lq.raw.dateFrom ? sql`${loanTransactions.businessDate} >= ${lq.raw.dateFrom}` : undefined, lq.raw.dateTo ? sql`${loanTransactions.businessDate} <= ${lq.raw.dateTo}` : undefined)
-      : day ? eq(loanTransactions.businessDate, day.businessDate) : undefined,
+    dateWindow(loanTransactions.businessDate, lq.raw, day),
     pattern ? or(ilike(members.code, pattern), ilike(members.name, pattern)) : undefined,
   );
   const base = () => db.select({ total: sql<number>`count(*)::int` }).from(loanTransactions).innerJoin(members, eq(members.id, loanTransactions.memberId)).where(where);
@@ -425,7 +437,7 @@ specialLoanRouter.get('/', canSpecialLoan, async (req, res) => {
     .limit(lq.pageSize)
     .offset((lq.page - 1) * lq.pageSize);
   res.json({
-    data: rows.map((r) => ({ ...r, memberInfo: `${r.memberCode} - ${r.memberName}`, trxType: r.kind === 'rebate' ? 'Rebate' : r.kind === 'transfer_settlement' ? 'Transfer' : r.transType === 'bank' ? 'Bank' : 'Cash' })),
+    data: rows.map((r) => ({ ...r, memberInfo: `${r.memberCode} - ${r.memberName}`, trxType: trxTypeOf(r.kind, r.transType) })),
     meta: { page: lq.page, pageSize: lq.pageSize, total },
   });
 });
@@ -467,7 +479,7 @@ specialLoanRouter.post('/', canSpecialLoan, async (req, res) => {
     await markDayDirty(tx, day.id);
     return result;
   });
-  res.status(201).json({ data: trx });
+  res.status(HTTP_CREATED).json({ data: trx });
 });
 specialLoanRouter.delete('/:id', canSpecialLoan, async (req, res) => {
   const ctx = ctxOf(req);
@@ -478,7 +490,7 @@ specialLoanRouter.delete('/:id', canSpecialLoan, async (req, res) => {
     await reversePayment(tx, entry.trx);
     await markDayDirty(tx, entry.day.id);
   });
-  res.status(204).end();
+  res.status(HTTP_NO_CONTENT).end();
 });
 
 // ============================================================================= special savings collections
@@ -494,9 +506,7 @@ export async function listSavingsEntries(ctx: Ctx, lq: ReturnType<typeof parseLi
   const pattern = like(lq.q);
   const where = and(
     eq(savingsTransactions.orgId, ctx.orgId), inArray(savingsTransactions.officeId, ctx.officeIds), eq(savingsTransactions.source, source),
-    lq.raw.dateFrom || lq.raw.dateTo
-      ? and(lq.raw.dateFrom ? sql`${savingsTransactions.businessDate} >= ${lq.raw.dateFrom}` : undefined, lq.raw.dateTo ? sql`${savingsTransactions.businessDate} <= ${lq.raw.dateTo}` : undefined)
-      : day ? eq(savingsTransactions.businessDate, day.businessDate) : undefined,
+    dateWindow(savingsTransactions.businessDate, lq.raw, day),
     pattern ? or(ilike(members.code, pattern), ilike(members.name, pattern)) : undefined,
   );
   const [{ total } = { total: 0 }] = await db.select({ total: sql<number>`count(*)::int` }).from(savingsTransactions).innerJoin(members, eq(members.id, savingsTransactions.memberId)).where(where);
@@ -536,7 +546,7 @@ specialSavingsRouter.post('/', canSpecialSavings, async (req, res) => {
     await markDayDirty(tx, day.id);
     return result;
   });
-  res.status(201).json({ data: trx });
+  res.status(HTTP_CREATED).json({ data: trx });
 });
 specialSavingsRouter.delete('/:id', canSpecialSavings, async (req, res) => {
   const ctx = ctxOf(req);
@@ -546,7 +556,7 @@ specialSavingsRouter.delete('/:id', canSpecialSavings, async (req, res) => {
     await reverseSavings(tx, entry.trx);
     await markDayDirty(tx, entry.day.id);
   });
-  res.status(204).end();
+  res.status(HTTP_NO_CONTENT).end();
 });
 
 // ================================================================================ savings interest updates
@@ -562,7 +572,7 @@ savingsInterestRouter.post('/', canInterest, async (req, res) => {
     await markDayDirty(tx, day.id);
     return result;
   });
-  res.status(201).json({ data: trx });
+  res.status(HTTP_CREATED).json({ data: trx });
 });
 
 // ===================================================================================== miscellaneous entry
