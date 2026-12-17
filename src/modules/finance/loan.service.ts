@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, lte, ne, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../../db/client.js';
 import { holidays, loanSchedules, loanTransactions, loans, products, settings } from '../../db/schema/index.js';
 import { addDays, addMonths, weekday } from '../../lib/dates.js';
+import { eachSeries } from '../../lib/async.js';
 import { rule } from '../../lib/errors.js';
 import { D, Decimal, m, min, sum } from '../../lib/money.js';
 
@@ -19,7 +20,22 @@ export interface LoanQuote {
   installments: Array<{ installmentNo: number; principalDue: string; scDue: string }>;
 }
 
-const PERIODS_PER_YEAR: Record<string, number> = { D: 365, W: 52, M: 12 };
+const CENTS = 2;
+const PERCENT = 100;
+const DAYS_PER_YEAR = 365;
+const WEEKS_PER_YEAR = 52;
+const MONTHS_PER_YEAR = 12;
+const DAYS_PER_WEEK = 7;
+const FRIDAY = 5;
+/** How far ahead the daily schedule looks for working days: three calendar days per instalment plus a year. */
+const SEARCH_DAYS_PER_INSTALMENT = 3;
+const SEARCH_EXTRA_DAYS = 400;
+const PERIODS_PER_YEAR: Record<string, number> = { D: DAYS_PER_YEAR, W: WEEKS_PER_YEAR, M: MONTHS_PER_YEAR };
+
+const round2 = (x: Decimal): Decimal => x.toDecimalPlaces(CENTS, Decimal.ROUND_HALF_UP);
+/** 1, 2, … n */
+const serials = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
+type Installment = LoanQuote['installments'][number];
 
 /**
  * Instalment plan of a loan.
@@ -35,67 +51,56 @@ export function quoteLoan(product: Product, principal: string | number): LoanQuo
   const n = Math.max(1, product.duration);
   const loanFactor = D(product.loanInstallmentFactor);
   const scFactor = D(product.scInstallmentFactor);
-  const loanInst = (loanFactor.gt(0) ? P.mul(loanFactor) : P.div(n)).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-  const rows: LoanQuote['installments'] = [];
-  let remaining = P;
-  let scTotal = new Decimal(0);
+  const loanInst = round2(loanFactor.gt(0) ? P.mul(loanFactor) : P.div(n));
 
   if (product.scCalcMethod === 'D') {
-    const periodic = D(product.scRate).div(100).div(PERIODS_PER_YEAR[product.paymentFrequency] ?? 12);
-    for (let i = 1; i <= n; i++) {
-      const principalDue = i === n ? remaining : min(loanInst, remaining);
-      const scDue = remaining.mul(periodic).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-      rows.push({ installmentNo: i, principalDue: m(principalDue), scDue: m(scDue) });
-      remaining = remaining.minus(principalDue);
-      scTotal = scTotal.plus(scDue);
-    }
-    const firstSc = rows[0]?.scDue ?? '0.00';
-    return { loanInstallment: m(loanInst), scInstallment: firstSc, duration: n, scRate: product.scRate, scTotal: m(scTotal), totalPayable: m(P.plus(scTotal)), installments: rows };
+    const periodic = D(product.scRate).div(PERCENT).div(PERIODS_PER_YEAR[product.paymentFrequency] ?? MONTHS_PER_YEAR);
+    const plan = serials(n).reduce(
+      (acc, i) => {
+        const principalDue = i === n ? acc.remaining : min(loanInst, acc.remaining);
+        const scDue = round2(acc.remaining.mul(periodic));
+        return { remaining: acc.remaining.minus(principalDue), scTotal: acc.scTotal.plus(scDue), rows: [...acc.rows, { installmentNo: i, principalDue: m(principalDue), scDue: m(scDue) }] };
+      },
+      { remaining: P, scTotal: new Decimal(0), rows: [] as Installment[] },
+    );
+    const firstSc = plan.rows[0]?.scDue ?? '0.00';
+    return { loanInstallment: m(loanInst), scInstallment: firstSc, duration: n, scRate: product.scRate, scTotal: m(plan.scTotal), totalPayable: m(P.plus(plan.scTotal)), installments: plan.rows };
   }
 
-  const scInst = (scFactor.gt(0) ? P.mul(scFactor) : P.mul(D(product.scRate)).div(100).div(n)).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-  const flatTotal = scFactor.gt(0) ? scInst.mul(n) : P.mul(D(product.scRate)).div(100).toDecimalPlaces(2, Decimal.ROUND_HALF_UP);
-  let scRemaining = flatTotal;
-  for (let i = 1; i <= n; i++) {
-    const principalDue = i === n ? remaining : min(loanInst, remaining);
-    const scDue = i === n ? scRemaining : min(scInst, scRemaining);
-    rows.push({ installmentNo: i, principalDue: m(principalDue), scDue: m(scDue) });
-    remaining = remaining.minus(principalDue);
-    scRemaining = scRemaining.minus(scDue);
-  }
-  return { loanInstallment: m(loanInst), scInstallment: m(scInst), duration: n, scRate: product.scRate, scTotal: m(flatTotal), totalPayable: m(P.plus(flatTotal)), installments: rows };
+  const scInst = round2(scFactor.gt(0) ? P.mul(scFactor) : P.mul(D(product.scRate)).div(PERCENT).div(n));
+  const flatTotal = scFactor.gt(0) ? scInst.mul(n) : round2(P.mul(D(product.scRate)).div(PERCENT));
+  const plan = serials(n).reduce(
+    (acc, i) => {
+      const principalDue = i === n ? acc.remaining : min(loanInst, acc.remaining);
+      const scDue = i === n ? acc.scRemaining : min(scInst, acc.scRemaining);
+      return { remaining: acc.remaining.minus(principalDue), scRemaining: acc.scRemaining.minus(scDue), rows: [...acc.rows, { installmentNo: i, principalDue: m(principalDue), scDue: m(scDue) }] };
+    },
+    { remaining: P, scRemaining: flatTotal, rows: [] as Installment[] },
+  );
+  return { loanInstallment: m(loanInst), scInstallment: m(scInst), duration: n, scRate: product.scRate, scTotal: m(flatTotal), totalPayable: m(P.plus(flatTotal)), installments: plan.rows };
 }
 
 /** Due dates: daily skips weekly holidays and listed holidays, weekly keeps the weekday, monthly the day of month. */
 export async function dueDates(tx: DbOrTx, orgId: number, officeId: number, frequency: string, firstDue: string, count: number): Promise<string[]> {
-  const out: string[] = [];
-  if (frequency === 'M') {
-    for (let i = 0; i < count; i++) out.push(addMonths(firstDue, i));
-    return out;
-  }
-  if (frequency === 'W') {
-    for (let i = 0; i < count; i++) out.push(addDays(firstDue, i * 7));
-    return out;
-  }
+  if (frequency === 'M') return Array.from({ length: count }, (_, i) => addMonths(firstDue, i));
+  if (frequency === 'W') return Array.from({ length: count }, (_, i) => addDays(firstDue, i * DAYS_PER_WEEK));
   const [weekly] = await tx.select().from(settings).where(and(eq(settings.orgId, orgId), eq(settings.key, 'holiday.weekly')));
-  const weeklyOff = new Set<number>(Array.isArray(weekly?.value) ? (weekly.value as number[]) : [5]);
+  const weeklyOff = new Set<number>(Array.isArray(weekly?.value) ? (weekly.value as number[]) : [FRIDAY]);
   const listed = new Set(
     (await tx.select({ d: holidays.holidayDate, officeId: holidays.officeId }).from(holidays).where(and(eq(holidays.orgId, orgId), sql`${holidays.holidayDate} >= ${firstDue}`)))
       .filter((h) => h.officeId === null || h.officeId === officeId)
       .map((h) => h.d),
   );
-  let d = firstDue;
-  let guard = 0;
-  while (out.length < count && guard++ < count * 3 + 400) {
-    if (!weeklyOff.has(weekday(d)) && !listed.has(d)) out.push(d);
-    d = addDays(d, 1);
-  }
-  return out;
+  return Array.from({ length: count * SEARCH_DAYS_PER_INSTALMENT + SEARCH_EXTRA_DAYS }, (_, i) => addDays(firstDue, i))
+    .filter((d) => !weeklyOff.has(weekday(d)) && !listed.has(d))
+    .slice(0, count);
 }
 
+const FIRST_DUE: Readonly<Record<string, (d: string) => string>> = { M: (d) => addMonths(d, 1), W: (d) => addDays(d, DAYS_PER_WEEK) };
 export const firstDueDate = (product: Product, disburseDate: string): string => {
   const start = addDays(disburseDate, product.gracePeriod);
-  return product.paymentFrequency === 'M' ? addMonths(start, 1) : product.paymentFrequency === 'W' ? addDays(start, 7) : addDays(start, 1);
+  const next = FIRST_DUE[product.paymentFrequency] ?? ((d: string): string => addDays(d, 1));
+  return next(start);
 };
 
 /** (Re)builds the schedule for the loan's current principal, keeping what has already been paid. */
@@ -121,8 +126,7 @@ export const scBalance = (loan: Loan): Decimal => Decimal.max(0, D(loan.scTotal)
 
 /** What is due up to a date and not yet paid (overdue + current instalment). */
 export async function recoverable(tx: DbOrTx, loanIds: number[], asOf: string): Promise<Map<number, { principal: string; sc: string; installmentNo: number; overduePrincipal: string }>> {
-  const out = new Map<number, { principal: string; sc: string; installmentNo: number; overduePrincipal: string }>();
-  if (!loanIds.length) return out;
+  if (!loanIds.length) return new Map();
   const rows = await tx
     .select({
       loanId: loanSchedules.loanId,
@@ -134,49 +138,47 @@ export async function recoverable(tx: DbOrTx, loanIds: number[], asOf: string): 
     .from(loanSchedules)
     .where(and(inArray(loanSchedules.loanId, loanIds), lte(loanSchedules.dueDate, asOf)))
     .groupBy(loanSchedules.loanId);
-  for (const r of rows) out.set(r.loanId, { principal: m(r.principal), sc: m(r.sc), installmentNo: r.installmentNo, overduePrincipal: m(r.overduePrincipal) });
-  return out;
+  return new Map(rows.map((r) => [r.loanId, { principal: m(r.principal), sc: m(r.sc), installmentNo: r.installmentNo, overduePrincipal: m(r.overduePrincipal) }]));
 }
 
 /** Splits one amount into service charge and principal, oldest instalment first (service charge before principal). */
 export async function splitPayment(tx: DbOrTx, loan: Loan, total: string | number): Promise<{ principal: string; sc: string }> {
-  let left = D(total);
-  if (left.gt(principalBalance(loan).plus(scBalance(loan)))) throw rule('LIMIT_EXCEEDED', 'Paid amount is more than the outstanding balance of the loan');
+  const amount = D(total);
+  if (amount.gt(principalBalance(loan).plus(scBalance(loan)))) throw rule('LIMIT_EXCEEDED', 'Paid amount is more than the outstanding balance of the loan');
   const rows = await tx.select().from(loanSchedules).where(eq(loanSchedules.loanId, loan.id)).orderBy(asc(loanSchedules.installmentNo));
-  let principal = new Decimal(0);
-  let sc = new Decimal(0);
-  for (const r of rows) {
-    if (left.lte(0)) break;
-    const s = min(left, D(r.scDue).minus(r.scPaid));
-    left = left.minus(s);
-    sc = sc.plus(s);
-    const p = min(left, D(r.principalDue).minus(r.principalPaid));
-    left = left.minus(p);
-    principal = principal.plus(p);
-  }
-  if (left.gt(0)) principal = principal.plus(left); // schedule rounding remainder
-  return { principal: m(principal), sc: m(sc) };
+  const split = rows.reduce(
+    (acc, r) => {
+      if (acc.left.lte(0)) return acc;
+      const s = min(acc.left, D(r.scDue).minus(r.scPaid));
+      const p = min(acc.left.minus(s), D(r.principalDue).minus(r.principalPaid));
+      return { left: acc.left.minus(s).minus(p), principal: acc.principal.plus(p), sc: acc.sc.plus(s) };
+    },
+    { left: amount, principal: new Decimal(0), sc: new Decimal(0) },
+  );
+  // A remainder left after the last instalment is schedule rounding and goes to principal.
+  const principal = split.left.gt(0) ? split.principal.plus(split.left) : split.principal;
+  return { principal: m(principal), sc: m(split.sc) };
 }
 
 async function distribute(tx: DbOrTx, loanId: number, principal: Decimal, sc: Decimal, date: string, direction: 1 | -1): Promise<void> {
   const rows = await tx.select().from(loanSchedules).where(eq(loanSchedules.loanId, loanId)).orderBy(direction === 1 ? asc(loanSchedules.installmentNo) : desc(loanSchedules.installmentNo));
-  let p = principal;
-  let s = sc;
-  for (const r of rows) {
-    if (p.lte(0) && s.lte(0)) break;
-    const pRoom = direction === 1 ? D(r.principalDue).minus(r.principalPaid) : D(r.principalPaid);
-    const sRoom = direction === 1 ? D(r.scDue).minus(r.scPaid) : D(r.scPaid);
-    const dp = min(p, pRoom);
-    const ds = min(s, sRoom);
-    if (dp.isZero() && ds.isZero()) continue;
-    const newP = D(r.principalPaid).plus(dp.mul(direction));
-    const newS = D(r.scPaid).plus(ds.mul(direction));
-    const full = newP.gte(r.principalDue) && newS.gte(r.scDue);
-    await tx.update(loanSchedules).set({ principalPaid: m(newP), scPaid: m(newS), paidDate: full ? date : null }).where(eq(loanSchedules.id, r.id));
-    p = p.minus(dp);
-    s = s.minus(ds);
-  }
+  const plan = rows.reduce(
+    (acc, r) => {
+      if (acc.p.lte(0) && acc.s.lte(0)) return acc;
+      const pRoom = direction === 1 ? D(r.principalDue).minus(r.principalPaid) : D(r.principalPaid);
+      const sRoom = direction === 1 ? D(r.scDue).minus(r.scPaid) : D(r.scPaid);
+      const dp = min(acc.p, pRoom);
+      const ds = min(acc.s, sRoom);
+      if (dp.isZero() && ds.isZero()) return acc;
+      const newP = D(r.principalPaid).plus(dp.mul(direction));
+      const newS = D(r.scPaid).plus(ds.mul(direction));
+      const full = newP.gte(r.principalDue) && newS.gte(r.scDue);
+      return { p: acc.p.minus(dp), s: acc.s.minus(ds), updates: [...acc.updates, { id: r.id, principalPaid: m(newP), scPaid: m(newS), paidDate: full ? date : null }] };
+    },
+    { p: principal, s: sc, updates: [] as { id: number; principalPaid: string; scPaid: string; paidDate: string | null }[] },
+  );
   // Anything that did not fit (advance beyond the schedule) stays on the loan totals only.
+  await eachSeries(plan.updates, ({ id, ...values }) => tx.update(loanSchedules).set(values).where(eq(loanSchedules.id, id)));
 }
 
 export interface PaymentInput {
@@ -195,6 +197,13 @@ export interface PaymentInput {
   userId: number;
 }
 
+/** A loan with nothing left to pay is paid off; a paid-off loan that owes again (after a reversal) is active again. */
+const nextStatus = (status: string, done: boolean): string => {
+  if (status === 'disbursed' && done) return 'paid_off';
+  if (status === 'paid_off' && !done) return 'disbursed';
+  return status;
+};
+
 async function refreshLoanTotals(tx: DbOrTx, loan: Loan, businessDate: string | null): Promise<Loan> {
   const [paid] = await tx
     .select({ n: sql<number>`count(*) filter (where ${loanSchedules.principalPaid} >= ${loanSchedules.principalDue} and ${loanSchedules.scPaid} >= ${loanSchedules.scDue})::int` })
@@ -202,7 +211,7 @@ async function refreshLoanTotals(tx: DbOrTx, loan: Loan, businessDate: string | 
     .where(eq(loanSchedules.loanId, loan.id));
   const [last] = await tx.select({ d: sql<string | null>`max(${loanTransactions.businessDate})` }).from(loanTransactions).where(and(eq(loanTransactions.loanId, loan.id), ne(loanTransactions.kind, 'disbursement')));
   const done = principalBalance(loan).lte(0) && scBalance(loan).lte(0);
-  const status = loan.status === 'disbursed' && done ? 'paid_off' : loan.status === 'paid_off' && !done ? 'disbursed' : loan.status;
+  const status = nextStatus(loan.status, done);
   const [updated] = await tx
     .update(loans)
     .set({
@@ -250,8 +259,14 @@ export async function applyPayment(tx: DbOrTx, loan: Loan, input: PaymentInput):
   return trx as LoanTrx;
 }
 
+/**
+ * The rebate amount written at the start of a repayment's remarks.
+ * Example: "rebate:150.00 early settlement" gives 150.00; "paid by son" gives nothing.
+ * https://regex101.com/?regex=%5Erebate%3A(%5Cd%2B(%3F%3A%5C.%5Cd%2B)%3F)&testString=rebate%3A150.00%20early%20settlement
+ */
+const REBATE_REMARK = /^rebate:(\d+(?:\.\d+)?)/;
 const rebateOf = (trx: LoanTrx): Decimal => {
-  const match = /^rebate:(\d+(?:\.\d+)?)/.exec(trx.remarks ?? '');
+  const match = REBATE_REMARK.exec(trx.remarks ?? '');
   return D(match?.[1] ?? 0);
 };
 
