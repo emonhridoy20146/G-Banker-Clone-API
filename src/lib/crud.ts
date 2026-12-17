@@ -6,9 +6,14 @@ import { db, type DbOrTx } from '../db/client.js';
 import { requireAccess } from '../middleware/auth.js';
 import { ctxOf, type Ctx } from './context.js';
 import { forbidden, notFound } from './errors.js';
+import { HTTP_CREATED, HTTP_NO_CONTENT } from './http.js';
+import { likePattern } from './sql.js';
 
 type Row = Record<string, unknown>;
 type AnyTable = PgTable & Record<string, unknown>;
+const MAX_PAGE_SIZE = 500;
+const DEFAULT_PAGE_SIZE = 10;
+const DECIMAL = 10;
 const col = (table: PgTable, key: string): PgColumn | undefined => (getTableColumns(table) as Record<string, PgColumn>)[key];
 
 export interface Relation {
@@ -33,10 +38,9 @@ export interface ListQuery {
 }
 
 export function parseListQuery(req: Request): ListQuery {
-  const raw: Record<string, string> = {};
-  for (const [k, v] of Object.entries(req.query)) if (typeof v === 'string' && v !== '') raw[k] = v;
-  const page = Math.max(1, Number.parseInt(raw.page ?? '1', 10) || 1);
-  const pageSize = Math.min(500, Math.max(1, Number.parseInt(raw.pageSize ?? '10', 10) || 10));
+  const raw: Record<string, string> = Object.fromEntries(Object.entries(req.query).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1] !== ''));
+  const page = Math.max(1, Number.parseInt(raw.page ?? '1', DECIMAL) || 1);
+  const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Number.parseInt(raw.pageSize ?? String(DEFAULT_PAGE_SIZE), DECIMAL) || DEFAULT_PAGE_SIZE));
   return {
     page,
     pageSize,
@@ -50,35 +54,31 @@ export function parseListQuery(req: Request): ListQuery {
 }
 
 /** Embeds small related objects (`center: {id, code, name}`) into rows with one query per relation. */
+/** Every embedded object carries id, code and name, even when the table has only one of the two labels. */
+function labelled(found: Row, rel: Relation): Row {
+  if (rel.fields) return found;
+  const { [rel.nameField ?? '']: alias, ...rest } = found;
+  const name = (rel.nameField ? alias : rest.name) ?? rest.code ?? null;
+  const code = rest.code ?? (col(rel.table, 'code') ? null : name);
+  return { ...rest, code, name };
+}
+
+async function relatedRows(rows: Row[], rel: Relation, tx: DbOrTx): Promise<Map<number, Row>> {
+  const ids = [...new Set(rows.map((r) => r[rel.fk]).filter((v): v is number => typeof v === 'number'))];
+  if (!ids.length) return new Map();
+  const fields = ['id', ...(rel.fields ?? ['id', 'code', 'name']), ...(rel.nameField ? [rel.nameField] : [])];
+  const selection = Object.fromEntries(fields.flatMap((f) => {
+    const c = col(rel.table, f);
+    return c ? [[f, c]] : [];
+  })) as Record<string, PgColumn>;
+  const found = await tx.select(selection).from(rel.table).where(inArray(col(rel.table, 'id') as PgColumn, ids));
+  return new Map(found.map((f) => [f.id as number, labelled(f, rel)]));
+}
+
 export async function attach<T extends Row>(rows: T[], relations: Record<string, Relation>, tx: DbOrTx = db): Promise<T[]> {
-  for (const [name, rel] of Object.entries(relations)) {
-    const ids = [...new Set(rows.map((r) => r[rel.fk]).filter((v): v is number => typeof v === 'number'))];
-    const fields = rel.fields ?? ['id', 'code', 'name'];
-    const map = new Map<number, Row>();
-    if (ids.length) {
-      const selection: Record<string, PgColumn> = {};
-      for (const f of ['id', ...fields, ...(rel.nameField ? [rel.nameField] : [])]) {
-        const c = col(rel.table, f);
-        if (c) selection[f] = c;
-      }
-      const found = await tx.select(selection).from(rel.table).where(inArray(col(rel.table, 'id') as PgColumn, ids));
-      for (const f of found) {
-        // Every embedded object carries id, code and name, even when the table has only one of the two labels.
-        if (!rel.fields) {
-          if (rel.nameField) {
-            f.name = f[rel.nameField] ?? null;
-            delete f[rel.nameField];
-          }
-          f.code = f.code ?? null;
-          f.name = f.name ?? f.code ?? null;
-          if (f.code === null && !col(rel.table, 'code')) f.code = (f.name as string | null) ?? null;
-        }
-        map.set(f.id as number, f);
-      }
-    }
-    for (const r of rows) (r as Row)[name] = map.get(r[rel.fk] as number) ?? null;
-  }
-  return rows;
+  const entries = Object.entries(relations);
+  const maps = await Promise.all(entries.map(([, rel]) => relatedRows(rows, rel, tx)));
+  return rows.map((r) => ({ ...r, ...Object.fromEntries(entries.map(([name, rel], i) => [name, maps[i]?.get(r[rel.fk] as number) ?? null])) }));
 }
 
 export interface CrudOptions<S extends z.ZodType> {
@@ -135,6 +135,12 @@ export function scopeWhere(table: PgTable, scope: 'org' | 'office' | 'global', c
   return where;
 }
 
+/** `?status=active` is an equality filter, `?status=a,b` a list, and booleans take `true` / `false`. */
+function columnFilter(c: PgColumn, v: string): SQL {
+  if (c.columnType === 'PgBoolean') return eq(c, v === 'true');
+  return v.includes(',') ? inArray(c, v.split(',')) : eq(c, v);
+}
+
 export function buildCrud<S extends z.ZodType>(opts: CrudOptions<S>) {
   const { table } = opts;
   const scope = opts.scope ?? 'org';
@@ -153,14 +159,11 @@ export function buildCrud<S extends z.ZodType>(opts: CrudOptions<S>) {
 
   async function list(ctx: Ctx, lq: ListQuery) {
     const where: (SQL | undefined)[] = scopeWhere(table, scope, ctx, lq.raw);
-    for (const [k, v] of Object.entries(lq.raw)) {
-      if (RESERVED.has(k) || k === 'officeId') continue;
+    where.push(...Object.entries(lq.raw).flatMap(([k, v]) => {
       const c = columns[k];
-      if (!c) continue;
-      if (c.columnType === 'PgBoolean') where.push(eq(c, v === 'true'));
-      else if (v.includes(',')) where.push(inArray(c, v.split(',')));
-      else where.push(eq(c, v));
-    }
+      if (RESERVED.has(k) || k === 'officeId' || !c) return [];
+      return [columnFilter(c, v)];
+    }));
     if (opts.dateColumn) {
       const dc = columns[opts.dateColumn] as PgColumn;
       if (lq.raw.dateFrom) where.push(gte(dc, lq.raw.dateFrom));
@@ -168,7 +171,7 @@ export function buildCrud<S extends z.ZodType>(opts: CrudOptions<S>) {
     }
     if (lq.q) {
       const keys = lq.filterBy && columns[lq.filterBy] ? [lq.filterBy] : (opts.search ?? []);
-      const pattern = `%${lq.q.replace(/[%_\\]/g, (ch) => `\\${ch}`)}%`;
+      const pattern = likePattern(lq.q);
       const ors = keys.map((k) => ilike(sql`${columns[k]}::text`, pattern));
       if (ors.length) where.push(or(...ors));
     }
@@ -259,13 +262,13 @@ export function buildCrud<S extends z.ZodType>(opts: CrudOptions<S>) {
     const r = Router();
     r.use(requireAccess(opts.pageKeys, opts.readOnlyPageKeys, opts.publicRead));
     if (methods.has('list')) r.get('/', async (req, res) => void res.json(await list(ctxOf(req), parseListQuery(req))));
-    if (methods.has('create')) r.post('/', async (req, res) => void res.status(201).json({ data: await create(ctxOf(req), req.body) }));
+    if (methods.has('create')) r.post('/', async (req, res) => void res.status(HTTP_CREATED).json({ data: await create(ctxOf(req), req.body) }));
     if (methods.has('get')) r.get('/:id', async (req, res) => void res.json({ data: await get(ctxOf(req), Number(req.params.id)) }));
     if (methods.has('update')) r.put('/:id', async (req, res) => void res.json({ data: await update(ctxOf(req), Number(req.params.id), req.body) }));
     if (methods.has('delete')) {
       r.delete('/:id', async (req, res) => {
         await remove(ctxOf(req), Number(req.params.id));
-        res.status(204).end();
+        res.status(HTTP_NO_CONTENT).end();
       });
     }
     return r;
