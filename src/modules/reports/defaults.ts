@@ -293,16 +293,17 @@ const advanceAdjustment =
     });
   };
 
+/** Money recovered on written-off loans in the period. */
 const postWriteOffHistory: ReportBuilder = async (s) => {
   const { from, to } = periodOf(s);
   return table({
     serial: true,
-    columns: [SL, date('trxDate', 'Date'), ...MEMBER, text('loanNo', 'Loan No'), date('declareDate', 'Write Off Date'), money('writtenOff', 'Written Off'), money('principal', 'Principal Recovered'), money('serviceCharge', 'Service Charge Recovered')],
+    columns: [SL, date('trxDate', 'Date'), ...MEMBER, text('loanNo', 'Loan No'), date('declareDate', 'Write Off Date'), money('writtenOff', 'Written Off', false), money('recovered', 'Recovered'), text('transType', 'Type')],
     rows: await query(sql`
       select t.business_date as "trxDate", mb.code as "memberCode", mb.name as "memberName", l.loan_no as "loanNo", w.declare_date as "declareDate",
-             w.write_off_principal as "writtenOff", t.principal, t.service_charge as "serviceCharge"
+             w.write_off_principal + w.write_off_interest as "writtenOff", t.total as recovered, initcap(t.trans_type) as "transType"
       from write_offs w join loans l on l.id = w.loan_id join members mb on mb.id = l.member_id
-      join loan_transactions t on t.loan_id = l.id and t.business_date > w.declare_date and t.kind not in ${NON_RECOVERY_KINDS}
+      join loan_transactions t on t.loan_id = l.id and t.kind = 'post_write_off_recovery'
       where w.office_id in (${idList(s.officeIds)}) and t.business_date between ${from} and ${to}
       order by t.business_date, mb.code`),
   });

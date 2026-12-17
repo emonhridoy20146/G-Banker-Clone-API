@@ -4,7 +4,9 @@ import { adminAtBranch, BAD_REQUEST, BUSINESS_RULE, CREATED, OK, rowsOf, ruleOf,
 /** A Tuesday; used only when no earlier test file has left a work day open. */
 const FALLBACK_DAY = '2026-12-01';
 const LOAN_AMOUNT = '5000.00';
+const OVER_LIMIT = '999999.00';
 const DEPOSIT = '200.00';
+const RECOVERY = '100.00';
 /** The smallest valid PNG: one transparent pixel. */
 const ONE_PIXEL_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 
@@ -76,7 +78,7 @@ describe('member photos', () => {
 });
 
 describe('write-off', () => {
-  it('declares, then finalises a write-off and closes the loan', async () => {
+  it('declares and finalises a write-off, then takes a recovery on the closed loan', async () => {
     const loanId = await disbursedLoan(await newMember('Write Off Member'));
     expect((await api.post('/write-offs', { loanId })).status).toBe(CREATED);
     expect(ruleOf(await api.post('/write-offs', { loanId }))).toBe('INVALID_STATE');
@@ -84,6 +86,13 @@ describe('write-off', () => {
     expect(final.status).toBe(OK);
     expect(String(final.body.data?.stage)).toBe('final');
     expect(String((await api.get(`/loans/${loanId}`)).body.data?.status)).toBe('written_off');
+
+    expect((await api.post(`/write-offs/${loanId}/recoveries`, { amount: RECOVERY })).status).toBe(CREATED);
+    expect(ruleOf(await api.post(`/write-offs/${loanId}/recoveries`, { amount: OVER_LIMIT }))).toBe('LIMIT_EXCEEDED');
+    const recoveries = await api.get(`/write-offs/${loanId}/recoveries`);
+    expect(String(recoveries.body.meta?.recovered)).toBe(RECOVERY);
+    const report = await api.post('/reports/post-writeoff-history/run', { params: { officeId, dateFrom: businessDate, dateTo: businessDate } });
+    expect(String(report.body.data?.totals?.recovered)).toBe(RECOVERY);
   });
 });
 

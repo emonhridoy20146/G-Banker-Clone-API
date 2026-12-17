@@ -9,9 +9,9 @@ import { markDayDirty, openDay, requireOpenDay } from '../../lib/businessDay.js'
 import { ctxOf, type Ctx } from '../../lib/context.js';
 import { attach, buildCrud, parseListQuery, type Relation } from '../../lib/crud.js';
 import { today } from '../../lib/dates.js';
-import { notFound, rule } from '../../lib/errors.js';
+import { fieldError, notFound, rule } from '../../lib/errors.js';
 import { D, m } from '../../lib/money.js';
-import { autoSchema, zId, zMoney, zOptDate } from '../../lib/zod.js';
+import { autoSchema, zId, zMoney, zOptDate, zOptId, zOptText } from '../../lib/zod.js';
 import { requirePage } from '../../middleware/auth.js';
 import { principalBalance, scBalance } from './loan.service.js';
 import { applySavings, type SavingsAccount } from './savings.service.js';
@@ -107,6 +107,73 @@ writeOffsRouter.post('/:loanId/final', auditAs('write-off'), async (req, res) =>
     return updated as Row;
   });
   res.json({ data: (await attach([row], WRITE_OFF_RELATIONS))[0] });
+});
+
+// ---- Recovery after write-off -------------------------------------------------------------------------------------
+/**
+ * Money collected on a finally written-off loan. The loan balance is already zero, so a recovery carries the
+ * amount in `total` only (principal and service charge stay zero) and books "Write-off loan recovery" income.
+ */
+const RECOVERY_KIND = 'post_write_off_recovery';
+const recoverySchema = z.object({
+  amount: zMoney, transType: z.enum(['cash', 'bank']).default('cash'), bankAccountId: zOptId.optional(), chequeNo: zOptText.optional(), remarks: zOptText.optional(),
+});
+
+async function writtenOffLoan(ctx: Ctx, loanId: number, tx: DbOrTx = db) {
+  const loan = await loanInScope(ctx, loanId, tx);
+  const [declared] = await tx.select().from(writeOffs).where(eq(writeOffs.loanId, loan.id));
+  if (!declared || declared.stage !== 'final' || loan.status !== 'written_off') throw rule('INVALID_STATE', `Loan ${loan.loanNo} is not finally written off`);
+  return { loan, declared };
+}
+
+const recoveredSoFar = async (tx: DbOrTx, loanId: number): Promise<string> => {
+  const [row] = await tx.select({ total: sql<string>`coalesce(sum(${loanTransactions.total}), 0)` }).from(loanTransactions).where(and(eq(loanTransactions.loanId, loanId), eq(loanTransactions.kind, RECOVERY_KIND)));
+  return m(row?.total ?? 0);
+};
+
+writeOffsRouter.get('/:loanId/recoveries', async (req, res) => {
+  const ctx = ctxOf(req);
+  const { loan, declared } = await writtenOffLoan(ctx, zId.parse(req.params.loanId));
+  const rows = await db.select().from(loanTransactions).where(and(eq(loanTransactions.loanId, loan.id), eq(loanTransactions.kind, RECOVERY_KIND))).orderBy(loanTransactions.businessDate, loanTransactions.id);
+  const recovered = await recoveredSoFar(db, loan.id);
+  const writtenOff = D(declared.writeOffPrincipal).plus(declared.writeOffInterest);
+  res.json({ data: rows, meta: { page: 1, pageSize: rows.length, total: rows.length, writtenOff: m(writtenOff), recovered, outstanding: m(writtenOff.minus(recovered)) } });
+});
+
+writeOffsRouter.post('/:loanId/recoveries', auditAs('write-off-recovery'), async (req, res) => {
+  const ctx = ctxOf(req);
+  const body = recoverySchema.parse(req.body);
+  const row = await db.transaction(async (tx) => {
+    const { loan, declared } = await writtenOffLoan(ctx, zId.parse(req.params.loanId), tx);
+    const day = await requireOpenDay(tx, loan.officeId);
+    if (body.transType === 'bank' && !body.bankAccountId) throw fieldError('bankAccountId', 'Bank Account is required');
+    const outstanding = D(declared.writeOffPrincipal).plus(declared.writeOffInterest).minus(await recoveredSoFar(tx, loan.id));
+    if (D(body.amount).lte(0) || D(body.amount).gt(outstanding)) throw rule('LIMIT_EXCEEDED', `Recovery must be between 0 and the written-off amount still unpaid (${m(outstanding)})`);
+    const [created] = await tx
+      .insert(loanTransactions)
+      .values({
+        orgId: loan.orgId, officeId: loan.officeId, centerId: loan.centerId, memberId: loan.memberId, loanId: loan.id, businessDate: day.businessDate, kind: RECOVERY_KIND,
+        principal: m(0), serviceCharge: m(0), total: body.amount, transType: body.transType, bankAccountId: body.bankAccountId ?? null, chequeNo: body.chequeNo ?? null,
+        source: 'special', employeeId: loan.employeeId, remarks: body.remarks ?? null, createdBy: ctx.userId, updatedBy: ctx.userId,
+      })
+      .returning();
+    await markDayDirty(tx, day.id);
+    return created as Row;
+  });
+  res.status(HTTP_CREATED).json({ data: row });
+});
+
+writeOffsRouter.delete('/recoveries/:trxId', async (req, res) => {
+  const ctx = ctxOf(req);
+  await db.transaction(async (tx) => {
+    const [trx] = await tx.select().from(loanTransactions).where(and(eq(loanTransactions.id, zId.parse(req.params.trxId)), eq(loanTransactions.kind, RECOVERY_KIND), inArray(loanTransactions.officeId, ctx.officeIds)));
+    if (!trx) throw notFound('Recovery');
+    const day = await openDay(tx, trx.officeId);
+    if (!day || day.businessDate !== trx.businessDate) throw rule('INVALID_STATE', 'Only a recovery of the running work day can be removed; use a correction for earlier days');
+    await tx.delete(loanTransactions).where(eq(loanTransactions.id, trx.id));
+    await markDayDirty(tx, day.id);
+  });
+  res.status(HTTP_NO_CONTENT).end();
 });
 
 // ---- Close accounts ---------------------------------------------------------------------------------------------

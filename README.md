@@ -203,6 +203,7 @@ The to-do list of the backend. It is updated with every change.
 - [x] Collections: loan sheet, savings sheet, savings interest sheet, member-wise loan and savings collection, special loan collection (cash / bank / rebate / transfer from savings), special savings collection, miscellaneous entry
 - [x] Corrections: loan instalment, savings instalment, disbursement, saving summary, account code
 - [x] Write-off declaration and final write-off, close accounts, immature LTS, expire info
+- [x] Recovery after write-off: entry (cash or bank, up to the written-off balance), list per loan, removal on the same open day; feeds the Post Write-off Recovery report and its auto voucher
 - [x] Transfers: member, employee, disbursement (product), member category
 - [x] Accounts: chart of accounts tree, vouchers (cash / bank / journal), reconcile, budgets, budget particulars, target achievement, notes, batch posting
 - [x] Processes: start work, voucher collections (auto vouchers), post to ledger, complete work, manage day initial, monthly process, LLP voucher, half yearly interest (calculate + add), pre year closing, year closing
@@ -210,7 +211,7 @@ The to-do list of the backend. It is updated with every change.
 - [x] Reports: engine with JSON, XLSX and PDF output; all 177 reports run. 108 have layouts modelled on the reference; 69 use the default layouts listed above
 - [x] Security screens: users, roles, permissions, employee-office mapping, audit trail, five correction logs
 - [x] SMS: gateway config, single send, queue, bulk send, loan collection messages, log, summary; payment log
-- [x] Automated tests (41, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, write-off, account closing, category and samity transfer, member photo upload (and refusal of non-images), SMS queue, period-closing rules, every report runs, response shapes the web app relies on, read-only role, loan calculation
+- [x] Automated tests (41, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, write-off and recovery after write-off, account closing, category and samity transfer, member photo upload (and refusal of non-images), SMS queue, period-closing rules, every report runs, response shapes the web app relies on, read-only role, loan calculation
 - [x] Response shapes aligned with the web app (settings list, `userName`, voucher `transactionType` / `receivedAt`, help links)
 - [x] Docs 03 and 04 updated to the final endpoints and copied to the Web repo
 - [x] Whole codebase passes the project's TypeScript pattern checks (no raw loops, switch, nested ternaries, magic numbers or parameter mutation; every regex documented)
@@ -221,7 +222,6 @@ The to-do list of the backend. It is updated with every change.
 - [ ] Replace the 69 default report layouts with the real formats (regulatory POMIS / MRA statements first) once samples are available
 - [ ] More automated tests: employee and disbursement transfers, immature LTS, half-yearly interest, year closing
 - [ ] Declining-balance service charge is implemented and unit-tested, but not yet checked against real figures of the reference system
-- [ ] Entry screen endpoint for recovery after write-off (the accounting event exists)
 - [ ] Bangla text in PDF exports (needs a Bangla font file; XLSX already works)
 - [ ] Live check of the S3 storage driver and the SMS gateway with real accounts
 - [ ] OpenAPI (Swagger) document generated from the contract
