@@ -12,6 +12,8 @@ import { addMonths } from '../../lib/dates.js';
 import { buildCrud } from '../../lib/crud.js';
 import { fieldError, rule } from '../../lib/errors.js';
 import { D } from '../../lib/money.js';
+import { HTTP_CREATED } from '../../lib/http.js';
+import { likePattern } from '../../lib/sql.js';
 import { autoSchema, zDecimal, zId, zMoney, zOptDate, zOptId, zOptText, zText } from '../../lib/zod.js';
 import { requirePage } from '../../middleware/auth.js';
 import { applySavings, reverseSavings } from './savings.service.js';
@@ -19,8 +21,12 @@ import { applySavings, reverseSavings } from './savings.service.js';
 type Row = Record<string, unknown>;
 const PAGE = 'opening-entries.savings-account-opening';
 const UPDATE_PAGE = 'opening-entries.savings-installment-update';
+const RATE_DECIMALS = 4;
+const MAX_NOMINEES = 10;
+const FULL_ALLOCATION = 100;
+const PERCENT_DECIMALS = 2;
 
-const nomineeSchema = z.object({ name: zText, fatherName: zOptText.optional(), relation: zOptText.optional(), address: zOptText.optional(), allocation: zDecimal(4).default('100.0000') });
+const nomineeSchema = z.object({ name: zText, fatherName: zOptText.optional(), relation: zOptText.optional(), address: zOptText.optional(), allocation: zDecimal(RATE_DECIMALS).default('100.0000') });
 const accountSchema = z.object({
   officeId: zOptId.optional(),
   centerId: zOptId.optional(),
@@ -29,13 +35,13 @@ const accountSchema = z.object({
   savingsInstallment: zMoney.optional(),
   refEmployeeId: zOptId.optional(),
   maturedDate: zOptDate.optional(),
-  nominees: z.array(nomineeSchema).max(10).default([]),
+  nominees: z.array(nomineeSchema).max(MAX_NOMINEES).default([]),
 });
 
 async function saveNominees(tx: DbOrTx, accountId: number, nominees: z.infer<typeof nomineeSchema>[], ctx: Ctx): Promise<void> {
   if (nominees.length) {
     const total = nominees.reduce((a, n) => a.plus(n.allocation), D(0));
-    if (!total.eq(100)) throw rule('NOMINEE_ALLOCATION', `Nominee allocation must total 100% (now ${total.toFixed(2)}%)`);
+    if (!total.eq(FULL_ALLOCATION)) throw rule('NOMINEE_ALLOCATION', `Nominee allocation must total 100% (now ${total.toFixed(PERCENT_DECIMALS)}%)`);
   }
   await tx.delete(savingsNominees).where(eq(savingsNominees.savingsAccountId, accountId));
   if (nominees.length) await tx.insert(savingsNominees).values(nominees.map((n) => ({ ...n, savingsAccountId: accountId, createdBy: ctx.userId })));
@@ -64,7 +70,7 @@ export const savingsAccountsCrud = buildCrud({
     refEmployee: { fk: 'refEmployeeId', table: employees },
   },
   filters: (q, ctx) => {
-    const pattern = q.q ? `%${q.q.replace(/[%_\\]/g, (c) => `\\${c}`)}%` : undefined;
+    const pattern = q.q ? likePattern(q.q) : undefined;
     return [pattern ? sql`${savingsAccounts.memberId} in (select id from members where org_id = ${ctx.orgId} and (code ilike ${pattern} or name ilike ${pattern}))` : undefined];
   },
   present: async (rows) => {
@@ -94,7 +100,8 @@ export const savingsAccountsCrud = buildCrud({
   },
   beforeUpdate: (data, existing) => {
     if (existing.status === 'closed') throw rule('INVALID_STATE', 'A closed account cannot be changed');
-    for (const k of ['memberId', 'productId', 'officeId', 'centerId', 'nominees']) if (k !== 'nominees') delete data[k];
+    // Owner, product and office of an account never change through an edit.
+    return { ...data, memberId: undefined, productId: undefined, officeId: undefined, centerId: undefined, nominees: undefined };
   },
   beforeDelete: async (existing, _ctx, tx) => {
     const [used] = await tx.select({ id: savingsTransactions.id }).from(savingsTransactions).where(eq(savingsTransactions.savingsAccountId, existing.id as number)).limit(1);
@@ -122,11 +129,11 @@ savingsAccountsRouter.post('/', canOpen, async (req, res) => {
   const body = accountSchema.parse(req.body);
   const created = await savingsAccountsCrud.create(ctx, body);
   await db.transaction((tx) => saveNominees(tx, created.id as number, body.nominees, ctx));
-  res.status(201).json({ data: await savingsAccountsCrud.get(ctx, created.id as number) });
+  res.status(HTTP_CREATED).json({ data: await savingsAccountsCrud.get(ctx, created.id as number) });
 });
 savingsAccountsRouter.put('/:id', canOpen, async (req, res) => {
   const ctx = ctxOf(req);
-  const body = accountSchema.partial().extend({ nominees: z.array(nomineeSchema).max(10).optional() }).parse(req.body);
+  const body = accountSchema.partial().extend({ nominees: z.array(nomineeSchema).max(MAX_NOMINEES).optional() }).parse(req.body);
   const id = Number(req.params.id) || 0;
   const existing = await savingsAccountsCrud.findRaw(ctx, id);
   if (existing.status === 'closed') throw rule('INVALID_STATE', 'A closed account cannot be changed');
@@ -150,7 +157,7 @@ savingsAccountsRouter.put('/:id', canOpen, async (req, res) => {
  * transactions) set its opening balances for data migration.
  */
 const patchSchema = z.object({
-  savingsInstallment: zMoney.optional(), interestRate: zDecimal(4).optional(), maturedDate: zOptDate.optional(),
+  savingsInstallment: zMoney.optional(), interestRate: zDecimal(RATE_DECIMALS).optional(), maturedDate: zOptDate.optional(),
   deposit: zMoney.optional(), withdrawal: zMoney.optional(), cumInterest: zMoney.optional(), monthlyInterest: zMoney.optional(), penalty: zMoney.optional(),
 });
 savingsAccountsRouter.patch('/:id', requirePage(UPDATE_PAGE), async (req, res) => {
