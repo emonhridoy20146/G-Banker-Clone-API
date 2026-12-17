@@ -10,11 +10,12 @@ import { isDate, today } from '../../lib/dates.js';
 import { fieldError, forbidden, notFound, notImplemented } from '../../lib/errors.js';
 import { officeScope } from '../../lib/permissions.js';
 import { ACCOUNTING_REPORTS } from './accounting.js';
+import { DEFAULT_REPORTS } from './defaults.js';
 import type { ReportBuilder, ReportScope } from './engine.js';
 import { sendReportFile } from './export.js';
 import { OPERATIONAL_REPORTS } from './operational.js';
 
-const BUILDERS: Record<string, ReportBuilder> = { ...OPERATIONAL_REPORTS, ...ACCOUNTING_REPORTS };
+const BUILDERS: Record<string, ReportBuilder> = { ...DEFAULT_REPORTS, ...OPERATIONAL_REPORTS, ...ACCOUNTING_REPORTS };
 const DEFAULT_SIGNATURES = ['Prepared By', 'Checked By', 'Approved By'];
 /** Office pickers of the report forms, most specific first. */
 const OFFICE_PARAMS = ['officeId', 'areaId', 'zoneId', 'headOfficeId'];

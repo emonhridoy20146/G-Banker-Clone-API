@@ -160,7 +160,22 @@ These were chosen so work could continue; all of them can be changed.
 | Monthly process | Allowed only when the last completed day is within 7 days of the month end (or with `force: true`). |
 | SMS gateway | Twilio-style HTTP API configured in *Security > SMS Config*; without it messages stay in the queue as failed. |
 | File storage | Local folder in development; any S3-compatible bucket in production. |
-| Reports | Only report names were given, so layouts are standard tables (grouping, sub totals, grand total, signature line). Reports not built yet answer `501 NOT_IMPLEMENTED`. |
+| Reports | Only report names were given, so layouts are standard tables (grouping, sub totals, grand total, signature line). A catalogued report without a builder would answer `501 NOT_IMPLEMENTED`; today every report has one. |
+| Default report layouts | 69 reports had no layout at all. They use the default layouts in `src/modules/reports/defaults.ts` (table below) until the real formats are supplied. |
+| Report periods | Year + month, quarter (Q1 = Jan–Mar … Q4 = Oct–Dec), half year (January–June / July–December) and week (week 1 starts on 1 January of the business date's year) become a date range. A single date means the month up to that date. |
+| Settings and users shapes | `GET /settings` returns `[{ key, value, description }]`; users accept `userName` as well as `username`; voucher rows carry `transactionType` and `receivedAt`. Matched to what the web app expects. |
+
+### Default report layouts
+
+| Layout | What it shows | Reports using it |
+|---|---|---|
+| Loan statement | Per product / main product / branch / fund source: opening outstanding, disbursed (no. and amount), principal and service charge recovered, write-off, closing outstanding, borrowers, overdue | POMIS-2 (all variants), POMIS2HQ, MRA MIS-4A / 4B, Monthly Project Statement, Branch Wise Loan Information (Con), Fund Management, Quarterly Supplementary 01, Notes to Balance Sheet (Loan) |
+| Savings statement | Per product or branch: opening balance, deposit, interest, withdrawal, closing balance, accounts, savers by gender | POMIS-1 (all variants), POMIS1HQ, MRA MIS-3A / 3B, MRAMIS3B, Monthly Savings (DPS) Info, Yearly Saving Closing (fiscal year to date), Quarterly Supplementary 02 |
+| Overdue ageing | Outstanding split by overdue age (the five LLP classes) with required provision; one variant by loan age from disbursement | POMIS-3 (all variants), Provision Consolidate, Overdue Ageing (Disburse Date), Quarterly Supplementary 03 |
+| Branch MIS summary | Per branch: active members by gender, borrowers, disbursed, recovered, outstanding, overdue, savings | ProgramMIS, OfficeWise ProgramMIS, Monthly Statistical Report, Head Office Consolidation, MRA Report (both), MRACDB 03 |
+| Member collection statement | Per member: loan principal / service charge collected, loan balance, savings deposit / withdrawal / balance | Loan & Savings Coll. Statement / Report (Borrower Wise), Weekly Monitoring Report |
+| Single-purpose | Ratio analysis (recovery rate, PAR, savings to loan, per-organizer figures), credit score (share of instalments paid on time), dual loans, advance adjustment (paid ahead of schedule), post write-off recovery, loan closing summary, balance compare (stored vs rebuilt balances), savings interest payable (member-wise and product-wise), term deposits by staff, product interest | Reports of the same names; the three Balance Compare reports share one |
+| Existing report | Reused as is | Changes / FO-wise Changes (correction list), Staff Profile (Consolidate), POMIS3 Employment (working log), POMIS-5A Note & WriteOff (write-off list), Notes to Balance Sheet (DMF) and POMIS5A (notes), POMIS Target Achievement, Weekly Cash Flow (receive & payment for the week), monthly / fortnightly collection sheets, DPS info AccNoWise (savings balance) |
 
 ## Tests
 
@@ -192,15 +207,17 @@ The to-do list of the backend. It is updated with every change.
 - [x] Accounts: chart of accounts tree, vouchers (cash / bank / journal), reconcile, budgets, budget particulars, target achievement, notes, batch posting
 - [x] Processes: start work, voucher collections (auto vouchers), post to ledger, complete work, manage day initial, monthly process, LLP voucher, half yearly interest (calculate + add), pre year closing, year closing
 - [x] Dashboard figures
-- [x] Reports: engine with JSON, XLSX and PDF output; 108 of 177 reports (all accounting statements, ledgers, registers, collection sheets, balances, overdue and classification lists)
+- [x] Reports: engine with JSON, XLSX and PDF output; all 177 reports run. 108 have layouts modelled on the reference; 69 use the default layouts listed above
 - [x] Security screens: users, roles, permissions, employee-office mapping, audit trail, five correction logs
 - [x] SMS: gateway config, single send, queue, bulk send, loan collection messages, log, summary; payment log
-- [x] Automated tests (26, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, reports, read-only role, loan calculation
+- [x] Automated tests (32, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, every report runs, response shapes the web app relies on, read-only role, loan calculation
+- [x] Response shapes aligned with the web app (settings list, `userName`, voucher `transactionType` / `receivedAt`, help links)
+- [x] Docs 03 and 04 updated to the final endpoints and copied to the Web repo
 - [x] End-to-end run on a fresh database: day start → member → approval → savings → loan → disbursement → collections → vouchers → ledger → day end → corrections → transfers → month closing
 
 ### Remaining
 
-- [ ] 69 reports still answer "not available": the regulatory statements (POMIS 1–5A, MRA MIS / CDB, quarterly supplementary), monthly statistical and project statements, staff-wise and consolidated variants, credit score, ratio analysis. Their exact layouts are needed (only the names were provided).
+- [ ] Replace the 69 default report layouts with the real formats (regulatory POMIS / MRA statements first) once samples are available
 - [ ] More automated tests: transfers, write-off, period closings, SMS, file upload
 - [ ] Declining-balance service charge is implemented and unit-tested, but not yet checked against real figures of the reference system
 - [ ] Entry screen endpoint for recovery after write-off (the accounting event exists)
@@ -209,4 +226,3 @@ The to-do list of the backend. It is updated with every change.
 - [ ] OpenAPI (Swagger) document generated from the contract
 - [ ] Docker image / deploy guide for the chosen host
 - [ ] Older source files still need a pass for the project's TypeScript pattern rules (no raw loops / switch / magic numbers); new files already follow them
-- [ ] Bring docs 03 and 04 fully in line with the final field names (doc 02 is the source of truth)

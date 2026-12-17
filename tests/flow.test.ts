@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TEST_ENV } from './env.js';
 import {
-  adminAtBranch, anonymous, BAD_REQUEST, BUSINESS_RULE, codeOf, CONFLICT, CREATED, FORBIDDEN, NOT_IMPLEMENTED, OK, rowsOf, ruleOf, signIn, UNAUTHENTICATED,
+  adminAtBranch, anonymous, BAD_REQUEST, BUSINESS_RULE, codeOf, CONFLICT, CREATED, FORBIDDEN, OK, rowsOf, ruleOf, signIn, UNAUTHENTICATED,
   type Client, type Loose,
 } from './helpers.js';
 
@@ -198,9 +198,9 @@ describe('reports', () => {
     expect(file.status).toBe(OK);
   });
 
-  it('asks for required parameters and says when a report is not built yet', async () => {
+  it('asks for required parameters and runs a default-layout report', async () => {
     expect((await api.post('/reports/disbursement-register/run', { params: { officeId } })).status).toBe(BAD_REQUEST);
-    expect((await api.post('/reports/pomis-1-savings-statement/run', { params: { dateFrom: DAY_ONE, dateTo: DAY_TWO } })).status).toBe(NOT_IMPLEMENTED);
+    expect((await api.post('/reports/pomis-1-savings-statement/run', { params: { dateFrom: DAY_ONE, dateTo: DAY_TWO } })).status).toBe(OK);
   });
 });
 

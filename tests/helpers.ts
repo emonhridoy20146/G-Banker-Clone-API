@@ -9,7 +9,6 @@ export const UNAUTHENTICATED = 401;
 export const FORBIDDEN = 403;
 export const CONFLICT = 409;
 export const BUSINESS_RULE = 422;
-export const NOT_IMPLEMENTED = 501;
 
 /** A request body. */
 export type Json = Record<string, unknown>;
