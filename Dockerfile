@@ -16,6 +16,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY --from=build /app/dist ./dist
 COPY drizzle ./drizzle
 COPY catalog ./catalog
+COPY assets ./assets
 RUN mkdir -p uploads && chown -R node:node uploads
 USER node
 EXPOSE 4000
