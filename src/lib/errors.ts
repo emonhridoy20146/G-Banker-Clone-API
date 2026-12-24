@@ -44,7 +44,8 @@ export type BusinessRule =
   | 'APPROVAL_CEILING'
   | 'NOMINEE_ALLOCATION'
   | 'INVALID_STATE'
-  | 'MAPPING_MISSING';
+  | 'MAPPING_MISSING'
+  | 'ORG_REQUIRED';
 
 /** 422: a business rule failed. `message` is shown to the user as is. */
 export const rule = (ruleCode: BusinessRule, message: string) =>

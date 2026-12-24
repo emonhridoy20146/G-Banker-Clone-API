@@ -32,7 +32,7 @@ The web frontend is a separate project: `g-banker-clone-web`. This repository is
 | [docs/03-data-model.md](docs/03-data-model.md) | PostgreSQL data model |
 | [docs/04-api-contract.md](docs/04-api-contract.md) | REST API contract the frontend builds against |
 | [docs/05-reports-catalog.md](docs/05-reports-catalog.md) | All 177 reports with slugs and parameters |
-| [docs/06-deploy.md](docs/06-deploy.md) | Deploying with Docker, Neon and S3-compatible storage |
+| [docs/06-deploy.md](docs/06-deploy.md) | Deploying on a VPS (PostgreSQL, API, web app, Nginx, backups); Docker, Neon and S3 options |
 | [docs/openapi.json](docs/openapi.json) | OpenAPI 3.1 document (also served at `GET /api/v1/openapi.json`) |
 | [catalog/pages.json](catalog/pages.json), [catalog/reports.json](catalog/reports.json) | Machine-readable menu / permission catalog and report catalog |
 
@@ -73,6 +73,7 @@ direct (non-pooled) string.
 | `npm run db:generate` | Creates a new migration after a schema change in `src/db/schema` |
 | `npm run db:migrate` | Applies pending migrations |
 | `npm run db:seed` | Seeds reference data (add `-- --demo` for sample data) |
+| `npm run org:create` | Adds an organisation (NGO) with its admin: `ORG_ADMIN_PASSWORD=… npm run org:create -- --code NGO2 --name "Second NGO"` |
 | `npm run openapi` | Writes `docs/openapi.json` from the mounted routes |
 | `npm run catalog` | Rebuilds `catalog/*.json` and `docs/05-reports-catalog.md` from `scripts/build-catalog.mjs` |
 
@@ -152,7 +153,8 @@ These were chosen so work could continue; all of them can be changed.
 | Topic | Decision |
 |---|---|
 | Product name and branding | Placeholder name "MicroFin Banker". No name, logo or sample data of the reference product is used. |
-| One or many organisations | The data model is tenant-ready (`org_id` on every table); the seed creates one organisation. |
+| One or many organisations | Multi-tenant: every table carries `org_id`; users sign in with organisation code + user name + password. The seeded admin of the first organisation (code `MAIN`) is the platform administrator who adds NGOs (`/platform/organizations` or `npm run org:create`). |
+| SMS billing | One bill per month from the sent-SMS log, priced at setting `sms.rate` (default 0.00), status `unbilled`; no tariff screen exists in the reference. |
 | Field names | The API follows the keys of [docs/02-page-inventory.md](docs/02-page-inventory.md) exactly. |
 | Financial year | Starts in July (column `fiscal_year_start_month` of the organisation). |
 | Weekly holiday | Friday (setting `holiday.weekly`). Holidays are skipped when instalment dates are generated. |
@@ -214,13 +216,15 @@ The to-do list of the backend. It is updated with every change.
 - [x] Reports: engine with JSON, XLSX and PDF output; all 177 reports run. 108 have layouts modelled on the reference; 69 use the default layouts listed above
 - [x] Security screens: users, roles, permissions, employee-office mapping, audit trail, five correction logs
 - [x] SMS: gateway config, single send, queue, bulk send, loan collection messages, log, summary; payment log
-- [x] Automated tests (53, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, write-off and recovery after write-off, account closing, category, samity, employee and disbursement (product) transfer, immature LTS closing, half-yearly savings interest (calculate and add once), year-closing readiness checks and a full year closing, member photo upload (and refusal of non-images), SMS queue, period-closing rules, every report runs, PDF export embeds the Bangla font, response shapes the web app relies on, read-only role, loan calculation
+- [x] Automated tests (59, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, write-off and recovery after write-off, account closing, category, samity, employee and disbursement (product) transfer, immature LTS closing, half-yearly savings interest (calculate and add once), year-closing readiness checks and a full year closing, member photo upload (and refusal of non-images), SMS queue, period-closing rules, every report runs, PDF export embeds the Bangla font, response shapes the web app relies on, read-only role, loan calculation, organisations kept apart (create, login by code, deactivate, reset admin password), SMS billing
 - [x] Seed has all 495 upazilas of the 64 districts (added to older databases on the next `npm run db:seed`)
 - [x] Fixes from the web app run: pending members show their category's fees, member summary loans give due figures, today's collections grid includes samity sheet entries
 - [x] Response shapes aligned with the web app (settings list, `userName`, voucher `transactionType` / `receivedAt`, help links)
 - [x] Docs 03 and 04 updated to the final endpoints and copied to the Web repo
 - [x] OpenAPI 3.1 document generated from the mounted routes (`GET /api/v1/openapi.json`, `npm run openapi`), with the fields of every CRUD create/update body
-- [x] Dockerfile, docker-compose.yml and deploy guide (docs/06)
+- [x] Dockerfile, docker-compose.yml and deploy guide (docs/06), including a step-by-step VPS setup: PostgreSQL, API and web app on one server behind Nginx with HTTPS, backups
+- [x] Several organisations (NGOs) on one install: organisation code at login, platform administrator, create / edit / deactivate an organisation, reset its admin password, `npm run org:create`
+- [x] SMS billing per month
 - [x] Bangla text in PDF exports: Noto Sans Bengali (SIL Open Font License, `assets/fonts/OFL.txt`) draws Bangla and Latin; XLSX keeps Bangla as is
 - [x] Whole codebase passes the project's TypeScript pattern checks (no raw loops, switch, nested ternaries, magic numbers or parameter mutation; every regex documented)
 - [x] End-to-end run on a fresh database: day start → member → approval → savings → loan → disbursement → collections → vouchers → ledger → day end → corrections → transfers → month closing
@@ -231,4 +235,4 @@ The to-do list of the backend. It is updated with every change.
 - [ ] Declining-balance service charge is implemented and unit-tested, but not yet checked against real figures of the reference system
 - [ ] Live check of the S3 storage driver and the SMS gateway with real accounts
 - [ ] Field-level request bodies in the OpenAPI document for the 81 custom actions (approve, disburse, sheets, processes…); the 64 CRUD create/update bodies already list their fields, and docs/04 covers the rest
-- [ ] Build the Docker image on a machine with Docker and deploy to the chosen host (the production start path was run locally without Docker)
+- [ ] Deploy to the VPS (docs/06) and check it there; the production start path was run locally

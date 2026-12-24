@@ -47,8 +47,8 @@ export const anonymous = {
   post: async (path: string, body: Json = {}): Promise<Reply> => request(app).post(API + path).send(body),
 };
 
-export async function signIn(username: string, password: string, officeId?: number): Promise<Client> {
-  const login = await anonymous.post('/auth/login', { username, password, officeId });
+export async function signIn(username: string, password: string, officeId?: number, orgCode?: string): Promise<Client> {
+  const login = await anonymous.post('/auth/login', { username, password, officeId, orgCode });
   if (login.status !== OK) throw new Error(`Login failed for ${username}: ${JSON.stringify(login.body)}`);
   const bearer = { Authorization: `Bearer ${String(login.body.data?.accessToken)}` };
   return {

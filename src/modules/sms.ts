@@ -2,13 +2,14 @@ import { and, desc, eq, gte, ilike, inArray, lt, or, sql, type SQL } from 'drizz
 import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../db/client.js';
-import { centers, loans, members, offices, paymentLogs, smsConfig, smsQueue } from '../db/schema/index.js';
+import { centers, loans, members, offices, paymentLogs, settings, smsConfig, smsQueue } from '../db/schema/index.js';
 import { decryptSecret, encryptSecret } from '../lib/auth.js';
 import { mapSeries } from '../lib/async.js';
 import { requireOpenDay } from '../lib/businessDay.js';
 import { ctxOf, type Ctx } from '../lib/context.js';
 import { attach, parseListQuery, type ListQuery } from '../lib/crud.js';
-import { addDays } from '../lib/dates.js';
+import { addDays, monthEnd } from '../lib/dates.js';
+import { D, m } from '../lib/money.js';
 import { fieldError, rule } from '../lib/errors.js';
 import { zId, zOptId, zOptText, zText } from '../lib/zod.js';
 import { requirePage } from '../middleware/auth.js';
@@ -169,6 +170,35 @@ smsRouter.post('/queue/loan-collections', requirePage('transactions.loan-collect
   );
   await db.insert(smsQueue).values(values);
   res.status(HTTP_CREATED).json({ data: { status: 'success', queued: values.length } });
+});
+
+/** SMS billing: one bill per calendar month of sent messages, priced at the `sms.rate` setting (taka per SMS part). */
+smsRouter.get('/billing', requirePage('sms.sms-report'), async (req, res) => {
+  const ctx = ctxOf(req);
+  const lq = parseListQuery(req);
+  const [rateRow] = await db.select({ value: settings.value }).from(settings).where(and(eq(settings.orgId, ctx.orgId), eq(settings.key, 'sms.rate')));
+  const rate = D(String(rateRow?.value ?? 0));
+  const month = sql<string>`to_char(${smsQueue.sentAt}, 'YYYY-MM')`;
+  const rows = await db
+    .select({ month, smsCount: sql<number>`sum(${smsQueue.smsCount})::int` })
+    .from(smsQueue)
+    .where(
+      and(
+        eq(smsQueue.orgId, ctx.orgId), officeFilter(ctx, lq.raw), eq(smsQueue.status, 'sent'),
+        lq.raw.dateFrom ? gte(smsQueue.sentAt, new Date(`${lq.raw.dateFrom}T00:00:00Z`)) : undefined,
+        lq.raw.dateTo ? lt(smsQueue.sentAt, new Date(`${addDays(lq.raw.dateTo, 1)}T00:00:00Z`)) : undefined,
+      ),
+    )
+    .groupBy(month)
+    .orderBy(month);
+  const data = rows.map((r) => {
+    const fromDate = `${r.month}-01`;
+    const toDate = monthEnd(fromDate);
+    return {
+      billNo: `SMS-${r.month.replace('-', '')}`, billDate: toDate, fromDate, toDate, smsCount: r.smsCount, rate: m(rate), amount: m(rate.times(r.smsCount)), status: 'unbilled',
+    };
+  });
+  res.json({ data, meta: { page: 1, pageSize: data.length, total: data.length, smsCount: data.reduce((a, r) => a + r.smsCount, 0), amount: m(data.reduce((a, r) => a.plus(r.amount), D(0))) } });
 });
 
 smsRouter.get('/summary', requirePage('sms.sms-report'), async (req, res) => {

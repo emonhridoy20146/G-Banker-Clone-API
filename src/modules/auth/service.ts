@@ -7,7 +7,8 @@ import { accessTtlSeconds, hashPassword, hashToken, newRefreshToken, signAccessT
 import { lastClosedDay, openDay } from '../../lib/businessDay.js';
 import type { Ctx } from '../../lib/context.js';
 import { weekdayName } from '../../lib/dates.js';
-import { fieldError, forbidden, rateLimited, unauthenticated } from '../../lib/errors.js';
+import { mapSeries } from '../../lib/async.js';
+import { fieldError, forbidden, rateLimited, rule, unauthenticated } from '../../lib/errors.js';
 import { allPages } from '../../lib/permissions.js';
 import { storage } from '../../storage/index.js';
 
@@ -82,18 +83,29 @@ async function issueTokens(user: User, officeId: number | null, meta: Meta) {
 
 const publicUser = async (user: User) => {
   const [role] = await db.select({ id: roles.id, name: roles.name }).from(roles).where(eq(roles.id, user.roleId));
-  return { id: user.id, username: user.username, fullName: user.fullName, email: user.email, role: role ?? null };
+  return { id: user.id, username: user.username, fullName: user.fullName, email: user.email, role: role ?? null, isPlatformAdmin: user.isPlatformAdmin };
 };
 
+/**
+ * The same user name in several organisations and no organisation code: keep the accounts whose password fits.
+ * One fit signs in to that organisation; several ask for the code; none is a wrong password.
+ */
+async function passwordFits<T extends { user: User }>(candidates: T[], password: string): Promise<T[]> {
+  const fits = await mapSeries(candidates, async (c) => c.user.isActive && (await verifyPassword(password, c.user.passwordHash)));
+  return candidates.filter((_c, index) => fits[index]);
+}
+
 export async function login(input: z.infer<typeof loginSchema>, meta: Meta) {
-  throttle(`${meta.ip}:${input.username.toLowerCase()}`);
+  throttle(`${meta.ip}:${(input.orgCode ?? '').toLowerCase()}:${input.username.toLowerCase()}`);
   const candidates = await db
     .select({ user: users, orgCode: organizations.code })
     .from(users)
     .innerJoin(organizations, eq(organizations.id, users.orgId))
     .where(and(eq(users.username, input.username), eq(organizations.isActive, true)));
-  const matches = input.orgCode ? candidates.filter((c) => c.orgCode === input.orgCode) : candidates;
+  const named = input.orgCode ? candidates.filter((c) => c.orgCode.toLowerCase() === input.orgCode?.toLowerCase()) : candidates;
+  const matches = named.length > 1 ? await passwordFits(named, input.password) : named;
   const invalid = unauthenticated('Invalid user name or password');
+  if (matches.length > 1) throw rule('ORG_REQUIRED', 'This user name and password are used in more than one organisation. Enter the organisation code.');
   if (matches.length !== 1) {
     await hashPassword('timing-equaliser');
     throw invalid;
@@ -120,7 +132,8 @@ export async function login(input: z.infer<typeof loginSchema>, meta: Meta) {
   }
   await db.update(users).set({ failedLoginCount: 0, lockedUntil: null, lastLoginAt: new Date() }).where(eq(users.id, user.id));
   await db.insert(auditTrail).values({ orgId: user.orgId, officeId, userId: user.id, ip: meta.ip, page: 'login', action: 'login', requestType: 'POST', url: '/auth/login' });
-  return { ...(await issueTokens(user, officeId, meta)), user: await publicUser(user), offices: available, needsOfficeSelection: officeId === null };
+  const [organization] = await db.select({ id: organizations.id, code: organizations.code, name: organizations.name }).from(organizations).where(eq(organizations.id, user.orgId));
+  return { ...(await issueTokens(user, officeId, meta)), user: await publicUser(user), organization: organization ?? null, offices: available, needsOfficeSelection: officeId === null };
 }
 
 export async function selectOffice(ctx: Ctx, officeId: number, meta: Meta) {
@@ -144,8 +157,13 @@ export async function refresh(rawToken: string, meta: Meta) {
     .from(refreshTokens)
     .where(and(eq(refreshTokens.tokenHash, hash), isNull(refreshTokens.revokedAt), gt(refreshTokens.expiresAt, new Date())));
   if (!row) throw unauthenticated('Session expired. Please log in again.');
-  const [user] = await db.select().from(users).where(eq(users.id, row.userId));
-  if (!user?.isActive) throw unauthenticated();
+  const [found] = await db
+    .select({ user: users, orgActive: organizations.isActive })
+    .from(users)
+    .innerJoin(organizations, eq(organizations.id, users.orgId))
+    .where(eq(users.id, row.userId));
+  const user = found?.user;
+  if (!user?.isActive || !found?.orgActive) throw unauthenticated();
   await db.update(refreshTokens).set({ revokedAt: new Date() }).where(eq(refreshTokens.id, row.id));
   return issueTokens(user, row.officeId, meta);
 }
@@ -171,6 +189,7 @@ export async function me(ctx: Ctx) {
     user: await publicUser(user),
     organization: {
       id: org?.id,
+      code: org?.code,
       name: org?.name,
       nameBn: org?.nameBn,
       appTitle: org?.appTitle ?? env.APP_NAME,

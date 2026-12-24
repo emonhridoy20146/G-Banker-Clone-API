@@ -13,6 +13,7 @@ import { categoryTransfersRouter, disbursementTransfersRouter, employeeTransfers
 import { geoRouter, lookupsRouter } from './lookups.js';
 import { categoriesCrud, groupsCrud, membersRouter, registersCrud, stocksCrud } from './members.js';
 import { centersRouter, employeesRouter, officesRouter, workingAreaLogsCrud } from './offices.js';
+import { platformRouter } from './platform.js';
 import { processRouter } from './process/routes.js';
 import { reportsRouter } from './reports/routes.js';
 import { auditLogsRouter, auditTrailRouter, rolesRouter, securityRouter, usersRouter } from './security.js';
@@ -21,6 +22,7 @@ import { paymentLogsRouter, smsRouter } from './sms.js';
 
 /** Mounts every module router on the authenticated API router. */
 export function registerModules(api: Router): void {
+  api.use('/platform', platformRouter);
   api.use('/dashboard', dashboardRouter);
   api.use('/lookups', lookupsRouter);
   api.use('/geo', geoRouter);
