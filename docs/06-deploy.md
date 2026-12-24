@@ -89,18 +89,7 @@ sudo apt install -y certbot python3-certbot-nginx && sudo certbot --nginx -d api
 
 `proxy_read_timeout 300s` gives day end, month end and big report exports time to finish.
 
-### 6. Several NGOs on the same server
-
-Every organisation's data is kept apart by `org_id`; users sign in with the **organisation code**, user name and password.
-The seeded admin of the first organisation is the platform administrator. Add an NGO either in the web app (Platform > Organizations) or on the server:
-
-```bash
-cd /opt/microfin/api && ORG_ADMIN_PASSWORD='its-admin-password' npm run org:create -- --code NGO2 --name "Second NGO" --admin admin
-```
-
-The new organisation gets its roles, page permissions, chart of accounts, account mapping, settings, a head office (level 1) and a "Head Office" (99999) that can run work days. Its admin then adds zones, areas, branches, products and users.
-
-### 7. Backups
+### 6. Backups
 
 ```bash
 sudo mkdir -p /var/backups/microfin && sudo chown postgres /var/backups/microfin

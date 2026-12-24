@@ -24,8 +24,6 @@ export const users = pgTable(
     roleId: ref('role_id').notNull().references(() => roles.id),
     employeeId: ref('employee_id').references(() => employees.id),
     isActive: flag('is_active', true),
-    /** Owner of the install: may create and manage organisations. */
-    isPlatformAdmin: flag('is_platform_admin'),
     lastLoginAt: ts('last_login_at'),
     failedLoginCount: int0('failed_login_count'),
     lockedUntil: ts('locked_until'),

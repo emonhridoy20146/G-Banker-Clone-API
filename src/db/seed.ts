@@ -2,7 +2,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { catalogPages } from '../catalog.js';
 import { env } from '../config/env.js';
 import { hashPassword } from '../lib/auth.js';
-import { db as rootDb, pool } from './client.js';
+import { db, pool } from './client.js';
 import * as s from './schema/index.js';
 import { ACCOUNT_EVENTS, CHART } from './seed-data/accounts.js';
 import { BD_DIVISIONS } from './seed-data/geo.js';
@@ -10,18 +10,7 @@ import { BD_UPAZILAS } from './seed-data/upazilas.js';
 import { LOOKUPS } from './seed-data/lookups.js';
 
 export interface SeedOptions {
-  /** Organisation code used at login. Default "MAIN" (the first organisation of an install). */
-  orgCode?: string;
   orgName?: string;
-  nameBn?: string | null;
-  address?: string | null;
-  appTitle?: string | null;
-  /** Code and name of the level-1 head office. Default "100000" and "<name> (Consolidation)". */
-  headOfficeCode?: string;
-  headOfficeName?: string;
-  adminFullName?: string;
-  /** Also creates branch 0001 "Main Branch". Default: only for the default organisation. */
-  starterBranch?: boolean;
   adminUsername?: string;
   adminPassword?: string;
   /** Adds a few products, a samity and a field officer so the app can be tried at once. */
@@ -47,8 +36,6 @@ const ROLE_RULES: Record<string, (key: string) => 'full' | 'readonly' | null> = 
 };
 
 export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adminUsername: string }> {
-  // One transaction: a failed seed leaves no half-made organisation.
-  return rootDb.transaction(async (db) => {
   const orgName = opts.orgName ?? env.SEED_ORG_NAME;
   const adminUsername = opts.adminUsername ?? env.SEED_ADMIN_USERNAME;
   const adminPassword = opts.adminPassword ?? env.SEED_ADMIN_PASSWORD;
@@ -62,16 +49,8 @@ export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adm
   const pageRows = await db.select().from(s.pages);
 
   // ---- organisation ----
-  const orgCode = opts.orgCode ?? 'MAIN';
-  const [{ n: orgCount } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.organizations);
-  let [org] = await db.select().from(s.organizations).where(eq(s.organizations.code, orgCode));
-  const isFirstOrg = !org && orgCount === 0;
-  if (!org) {
-    [org] = await db
-      .insert(s.organizations)
-      .values({ code: orgCode, name: orgName, nameBn: opts.nameBn ?? null, address: opts.address ?? null, appTitle: opts.appTitle ?? env.APP_NAME })
-      .returning();
-  }
+  let [org] = await db.select().from(s.organizations).where(eq(s.organizations.code, 'MAIN'));
+  if (!org) [org] = await db.insert(s.organizations).values({ code: 'MAIN', name: orgName, appTitle: env.APP_NAME }).returning();
   const orgId = (org as { id: number }).id;
 
   // ---- geography ----
@@ -129,10 +108,10 @@ export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adm
     };
     return upsertCode<typeof s.offices.$inferSelect>(s.offices, { code, name, level, parentId: parent?.id ?? null, ...path, investorId: investorLoan.id, ...extra });
   };
-  const head = await office(opts.headOfficeCode ?? '100000', opts.headOfficeName ?? `${orgName} (Consolidation)`, 1, undefined, { isHeadOffice: true });
+  const head = await office('100000', `${orgName} (Consolidation)`, 1, undefined, { isHeadOffice: true });
   const zone = await office('01', 'Zone 01', 2, head);
   const area = await office('101', 'Area 101', 3, zone);
-  const branch = (opts.starterBranch ?? !opts.orgCode) ? await office('0001', 'Main Branch', 4, area, { operationStartDate: '2020-01-01' }) : undefined;
+  const branch = await office('0001', 'Main Branch', 4, area, { operationStartDate: '2020-01-01' });
   await office('99999', 'Head Office', 4, area, { isHeadOffice: true });
 
   // ---- chart of accounts ----
@@ -194,10 +173,7 @@ export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adm
 
   const [admin] = await db.select().from(s.users).where(and(eq(s.users.orgId, orgId), eq(s.users.username, adminUsername)));
   if (!admin) {
-    await db.insert(s.users).values({
-      orgId, username: adminUsername, fullName: opts.adminFullName ?? 'System Administrator', passwordHash: await hashPassword(adminPassword),
-      roleId: roleIds.get('Super Admin') as number, isPlatformAdmin: isFirstOrg,
-    });
+    await db.insert(s.users).values({ orgId, username: adminUsername, fullName: 'System Administrator', passwordHash: await hashPassword(adminPassword), roleId: roleIds.get('Super Admin') as number });
   }
 
   await db.insert(s.settings).values([
@@ -207,7 +183,7 @@ export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adm
     { orgId, key: 'help.links', value: { manual: null, reportTools: null, reportToolsManual: null, memberPortal: null, mobileApp: null } },
   ]).onConflictDoNothing();
 
-  if (opts.demo && branch) {
+  if (opts.demo) {
     const product = async (v: Record<string, unknown>) => upsertCode(s.products, v);
     await product({ code: '01.01', name: 'Daily Loan (115 Days)', shortName: 'Daily Loan', productType: 'loan', scRate: '15', duration: 115, mainProductCode: '01.00', loanInstallmentFactor: '0.008800', scInstallmentFactor: '0.001200', minLimit: '1000', maxLimit: '5000000', scCalcMethod: 'F', paymentFrequency: 'D' });
     await product({ code: '02.01', name: 'Monthly Loan (1 Year)', shortName: 'Monthly Loan', productType: 'loan', scRate: '24', duration: 12, mainProductCode: '02.00', loanInstallmentFactor: '0.084000', scInstallmentFactor: '0.016000', minLimit: '1000', maxLimit: '5000000', scCalcMethod: 'F', paymentFrequency: 'M' });
@@ -229,7 +205,6 @@ export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adm
   }
 
   return { orgId, adminUsername };
-  });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

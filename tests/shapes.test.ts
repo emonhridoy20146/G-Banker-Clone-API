@@ -94,4 +94,10 @@ describe('response shapes the web app relies on', () => {
     const loan = (summary.body.data?.loans as Loose[] | undefined)?.[0];
     ['fine', 'installmentNo', 'dueLoan', 'dueSc'].forEach((key) => expect(loan).toHaveProperty(key));
   });
+
+  it('bills sent SMS per month at the configured rate', async () => {
+    const bill = await api.get('/sms/billing?dateFrom=2026-01-01&dateTo=2026-12-31');
+    expect(bill.status).toBe(OK);
+    expect(Array.isArray(bill.body.data)).toBe(true);
+  });
 });
