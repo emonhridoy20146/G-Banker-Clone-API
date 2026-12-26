@@ -2,6 +2,7 @@ import { and, eq, isNull, sql } from 'drizzle-orm';
 import { catalogPages } from '../catalog.js';
 import { env } from '../config/env.js';
 import { hashPassword } from '../lib/auth.js';
+import { isEntryPoint } from '../lib/entry.js';
 import { db, pool } from './client.js';
 import * as s from './schema/index.js';
 import { ACCOUNT_EVENTS, CHART } from './seed-data/accounts.js';
@@ -207,7 +208,7 @@ export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adm
   return { orgId, adminUsername };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isEntryPoint(import.meta.url)) {
   seed({ demo: process.argv.includes('--demo') })
     .then((r) => console.log(`Seed complete. Log in as "${r.adminUsername}" with SEED_ADMIN_PASSWORD and change the password.`))
     .catch((err) => {

@@ -223,6 +223,7 @@ The to-do list of the backend. It is updated with every change.
 - [x] OpenAPI 3.1 document generated from the mounted routes (`GET /api/v1/openapi.json`, `npm run openapi`), with the fields of every CRUD create/update body
 - [x] Dockerfile, docker-compose.yml and deploy guide (docs/06), including a step-by-step VPS setup: PostgreSQL, API and web app on one server behind Nginx with HTTPS, backups
 - [x] SMS billing per month
+- [x] `db:migrate` and `db:seed` work on Windows too (they used to exit silently there) and name the database they wrote to
 - [x] Home page at `/` (and `/api/v1`): service name, version, status, database connection, uptime and links; JSON for non-browser clients
 - [x] Bangla text in PDF exports: Noto Sans Bengali (SIL Open Font License, `assets/fonts/OFL.txt`) draws Bangla and Latin; XLSX keeps Bangla as is
 - [x] Whole codebase passes the project's TypeScript pattern checks (no raw loops, switch, nested ternaries, magic numbers or parameter mutation; every regex documented)
