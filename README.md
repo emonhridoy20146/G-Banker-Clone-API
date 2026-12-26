@@ -215,7 +215,7 @@ The to-do list of the backend. It is updated with every change.
 - [x] Reports: engine with JSON, XLSX and PDF output; all 177 reports run. 108 have layouts modelled on the reference; 69 use the default layouts listed above
 - [x] Security screens: users, roles, permissions, employee-office mapping, audit trail, five correction logs
 - [x] SMS: gateway config, single send, queue, bulk send, loan collection messages, log, summary; payment log
-- [x] Automated tests (54, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, write-off and recovery after write-off, account closing, category, samity, employee and disbursement (product) transfer, immature LTS closing, half-yearly savings interest (calculate and add once), year-closing readiness checks and a full year closing, member photo upload (and refusal of non-images), SMS queue, period-closing rules, every report runs, PDF export embeds the Bangla font, response shapes the web app relies on, read-only role, loan calculation, SMS billing
+- [x] Automated tests (55, `npm test`): sign-in, validation, work-day rules, member → savings → loan → collection, day end, trial balance in balance, correction of a completed day, write-off and recovery after write-off, account closing, category, samity, employee and disbursement (product) transfer, immature LTS closing, half-yearly savings interest (calculate and add once), year-closing readiness checks and a full year closing, member photo upload (and refusal of non-images), SMS queue, period-closing rules, every report runs, PDF export embeds the Bangla font, response shapes the web app relies on, read-only role, loan calculation, SMS billing
 - [x] Seed has all 495 upazilas of the 64 districts (added to older databases on the next `npm run db:seed`)
 - [x] Fixes from the web app run: pending members show their category's fees, member summary loans give due figures, today's collections grid includes samity sheet entries
 - [x] Response shapes aligned with the web app (settings list, `userName`, voucher `transactionType` / `receivedAt`, help links)
@@ -223,6 +223,7 @@ The to-do list of the backend. It is updated with every change.
 - [x] OpenAPI 3.1 document generated from the mounted routes (`GET /api/v1/openapi.json`, `npm run openapi`), with the fields of every CRUD create/update body
 - [x] Dockerfile, docker-compose.yml and deploy guide (docs/06), including a step-by-step VPS setup: PostgreSQL, API and web app on one server behind Nginx with HTTPS, backups
 - [x] SMS billing per month
+- [x] Home page at `/` (and `/api/v1`): service name, version, status, database connection, uptime and links; JSON for non-browser clients
 - [x] Bangla text in PDF exports: Noto Sans Bengali (SIL Open Font License, `assets/fonts/OFL.txt`) draws Bangla and Latin; XLSX keeps Bangla as is
 - [x] Whole codebase passes the project's TypeScript pattern checks (no raw loops, switch, nested ternaries, magic numbers or parameter mutation; every regex documented)
 - [x] End-to-end run on a fresh database: day start → member → approval → savings → loan → disbursement → collections → vouchers → ledger → day end → corrections → transfers → month closing

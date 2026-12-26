@@ -12,6 +12,7 @@ import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { authRouter } from './modules/auth/routes.js';
 import { registerModules } from './modules/index.js';
 import { buildOpenApi } from './openapi.js';
+import { home } from './home.js';
 
 const logLevel = (): string => {
   if (env.isTest) return 'silent';
@@ -46,7 +47,9 @@ export function createApp(): Express {
     app.use('/uploads', express.static(path.resolve(env.STORAGE_LOCAL_DIR), { index: false, dotfiles: 'deny', maxAge: '1d' }));
   }
 
+  app.get('/', home);
   const api = Router();
+  api.get('/', home);
   api.get('/health', (_req, res) => void res.json({ status: 'ok', version: process.env.npm_package_version ?? '0.1.0', time: new Date().toISOString() }));
   api.get('/health/ready', async (_req, res) => {
     await db.execute(sql`select 1`);

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { adminAtBranch, CREATED, OK, rowsOf, type Client, type Loose } from './helpers.js';
+import { adminAtBranch, anonymous, CREATED, OK, rowsOf, type Client, type Loose } from './helpers.js';
 
 const FRIDAY = 5;
 /** A Tuesday; used only when no earlier test file has left a work day open. */
@@ -99,5 +99,12 @@ describe('response shapes the web app relies on', () => {
     const bill = await api.get('/sms/billing?dateFrom=2026-01-01&dateTo=2026-12-31');
     expect(bill.status).toBe(OK);
     expect(Array.isArray(bill.body.data)).toBe(true);
+  });
+
+  it('describes the service on its home route', async () => {
+    const reply = await anonymous.get('/');
+    expect(reply.status).toBe(OK);
+    expect(reply.body.data?.status).toBe('ok');
+    expect(reply.body.data?.database).toBe('connected');
   });
 });
