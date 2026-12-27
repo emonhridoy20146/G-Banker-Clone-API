@@ -151,7 +151,7 @@ These were chosen so work could continue; all of them can be changed.
 
 | Topic | Decision |
 |---|---|
-| Product name and branding | Placeholder name "MicroFin Banker". No name, logo or sample data of the reference product is used. |
+| Product name and branding | Site name "Ashar Alo Sarvik Gram Unnoyon Somobay Somiti Limited" (`APP_NAME`; `npm run db:seed` also replaces the old placeholder title "MicroFin Banker" in existing databases). No name, logo or sample data of the reference product is used. |
 | One or many organisations | One organisation (NGO) with many offices and branches; users sign in with user name and password. Tables carry `org_id`, but no screen adds a second organisation. |
 | SMS billing | One bill per month from the sent-SMS log, priced at setting `sms.rate` (default 0.00), status `unbilled`; no tariff screen exists in the reference. |
 | Field names | The API follows the keys of [docs/02-page-inventory.md](docs/02-page-inventory.md) exactly. |

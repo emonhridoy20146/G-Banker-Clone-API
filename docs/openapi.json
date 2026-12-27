@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "MicroFin Banker API",
+    "title": "Ashar Alo Sarvik Gram Unnoyon Somobay Somiti Limited API",
     "version": "0.1.0",
     "description": "Generated from the mounted routes. Request and response fields per endpoint: docs/04-api-contract.md."
   },

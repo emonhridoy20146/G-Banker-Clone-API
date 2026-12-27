@@ -14,7 +14,7 @@ const SSL_REQUIRED = /sslmode=require/;
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().default(DEFAULT_PORT),
-  APP_NAME: z.string().default('MicroFin Banker'),
+  APP_NAME: z.string().default('Ashar Alo Sarvik Gram Unnoyon Somobay Somiti Limited'),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   DATABASE_SSL: z.string().default('false'),

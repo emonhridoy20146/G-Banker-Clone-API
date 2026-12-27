@@ -10,6 +10,9 @@ import { BD_DIVISIONS } from './seed-data/geo.js';
 import { BD_UPAZILAS } from './seed-data/upazilas.js';
 import { LOOKUPS } from './seed-data/lookups.js';
 
+/** The placeholder product name used before the organisation chose its own. */
+const LEGACY_APP_TITLE = 'MicroFin Banker';
+
 export interface SeedOptions {
   orgName?: string;
   adminUsername?: string;
@@ -52,6 +55,10 @@ export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adm
   // ---- organisation ----
   let [org] = await db.select().from(s.organizations).where(eq(s.organizations.code, 'MAIN'));
   if (!org) [org] = await db.insert(s.organizations).values({ code: 'MAIN', name: orgName, appTitle: env.APP_NAME }).returning();
+  // Databases seeded before the product got its name still carry the placeholder title.
+  if (org && (!org.appTitle || org.appTitle === LEGACY_APP_TITLE) && env.APP_NAME !== LEGACY_APP_TITLE) {
+    [org] = await db.update(s.organizations).set({ appTitle: env.APP_NAME, updatedAt: new Date() }).where(eq(s.organizations.id, org.id)).returning();
+  }
   const orgId = (org as { id: number }).id;
 
   // ---- geography ----

@@ -1,4 +1,5 @@
 import type { Application } from 'express';
+import { env } from './config/env.js';
 import { z } from 'zod';
 
 /**
@@ -159,7 +160,7 @@ export function buildOpenApi(app: Application, version: string): object {
   return {
     openapi: '3.1.0',
     info: {
-      title: 'MicroFin Banker API',
+      title: `${env.APP_NAME} API`,
       version,
       description: 'Generated from the mounted routes. Request and response fields per endpoint: docs/04-api-contract.md.',
     },
