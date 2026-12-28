@@ -181,7 +181,10 @@ export function buildCrud<S extends z.ZodType>(opts: CrudOptions<S>) {
 
     const sortKey = lq.sort && columns[lq.sort] ? lq.sort : (opts.defaultSort?.key ?? 'id');
     const direction = lq.sort ? lq.order : (opts.defaultSort?.order ?? 'asc');
-    const orderBy = [(direction === 'desc' ? desc : asc)(columns[sortKey] as PgColumn), asc(idCol)];
+    const sortColumn = columns[sortKey] as PgColumn;
+    // Text is sorted without regard to case, so "Accountant" comes before "AIS HQ".
+    const sortValue = sortColumn.dataType === 'string' ? sql`lower(${sortColumn})` : sortColumn;
+    const orderBy = [(direction === 'desc' ? desc : asc)(sortValue), asc(idCol)];
 
     const [{ total } = { total: 0 }] = await db.select({ total: sql<number>`count(*)::int` }).from(table).where(cond);
     let query = db.select().from(table).where(cond).orderBy(...orderBy).$dynamic();

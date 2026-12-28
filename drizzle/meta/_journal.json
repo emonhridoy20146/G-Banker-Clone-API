@@ -29,6 +29,13 @@
       "when": 1798113049681,
       "tag": "0003_drop_platform_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798466163072,
+      "tag": "0004_site_name",
+      "breakpoints": true
     }
   ]
 }

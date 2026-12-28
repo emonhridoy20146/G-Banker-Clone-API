@@ -1,6 +1,6 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { catalogPages } from '../catalog.js';
-import { env } from '../config/env.js';
+import { env, LEGACY_APP_NAME } from '../config/env.js';
 import { hashPassword } from '../lib/auth.js';
 import { isEntryPoint } from '../lib/entry.js';
 import { db, pool } from './client.js';
@@ -9,9 +9,7 @@ import { ACCOUNT_EVENTS, CHART } from './seed-data/accounts.js';
 import { BD_DIVISIONS } from './seed-data/geo.js';
 import { BD_UPAZILAS } from './seed-data/upazilas.js';
 import { LOOKUPS } from './seed-data/lookups.js';
-
-/** The placeholder product name used before the organisation chose its own. */
-const LEGACY_APP_TITLE = 'MicroFin Banker';
+import { ROLE_NAMES, ROLE_RULES, SUPER_ADMIN } from './seed-data/roles.js';
 
 export interface SeedOptions {
   orgName?: string;
@@ -20,24 +18,6 @@ export interface SeedOptions {
   /** Adds a few products, a samity and a field officer so the app can be tried at once. */
   demo?: boolean;
 }
-
-const ROLE_RULES: Record<string, (key: string) => 'full' | 'readonly' | null> = {
-  Administrator: () => 'full',
-  Manager: (k) => (k.startsWith('security.') ? (k === 'security.change-password' || k === 'security.audit-trail' ? 'full' : null) : 'full'),
-  Accountant: (k) =>
-    /^(accounts|process|reports|audit-log)(\.|$)/.test(k) || k === 'security.change-password'
-      ? 'full'
-      : /^(setup|offices|members|opening-entries|transactions|transfers)\./.test(k)
-        ? 'readonly'
-        : null,
-  FO: (k) =>
-    /^(members\.(members|member-details|only-members-info|memberpassbook)|transactions\.(disbursements|collections)|opening-entries\.savings-account-opening)$/.test(k) ||
-    k === 'security.change-password'
-      ? 'full'
-      : /^reports\.(ledger|daily|weekly)$/.test(k) || /^(offices\.samitys|members\.member-groups)$/.test(k)
-        ? 'readonly'
-        : null,
-};
 
 export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adminUsername: string }> {
   const orgName = opts.orgName ?? env.SEED_ORG_NAME;
@@ -56,7 +36,7 @@ export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adm
   let [org] = await db.select().from(s.organizations).where(eq(s.organizations.code, 'MAIN'));
   if (!org) [org] = await db.insert(s.organizations).values({ code: 'MAIN', name: orgName, appTitle: env.APP_NAME }).returning();
   // Databases seeded before the product got its name still carry the placeholder title.
-  if (org && (!org.appTitle || org.appTitle === LEGACY_APP_TITLE) && env.APP_NAME !== LEGACY_APP_TITLE) {
+  if (org && (!org.appTitle || org.appTitle === LEGACY_APP_NAME)) {
     [org] = await db.update(s.organizations).set({ appTitle: env.APP_NAME, updatedAt: new Date() }).where(eq(s.organizations.id, org.id)).returning();
   }
   const orgId = (org as { id: number }).id;
@@ -164,10 +144,11 @@ export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adm
 
   // ---- roles, permissions, first user ----
   const roleIds = new Map<string, number>();
-  for (const name of ['Super Admin', 'Administrator', 'Manager', 'Accountant', 'FO']) {
+  // New roles are added to older databases too; roles that already exist keep the permissions the organisation gave them.
+  for (const name of ROLE_NAMES) {
     let [role] = await db.select().from(s.roles).where(and(eq(s.roles.orgId, orgId), eq(s.roles.name, name)));
     const isNew = !role;
-    if (!role) [role] = await db.insert(s.roles).values({ orgId, name, isSystem: true, isSuperAdmin: name === 'Super Admin' }).returning();
+    if (!role) [role] = await db.insert(s.roles).values({ orgId, name, isSystem: true, isSuperAdmin: name === SUPER_ADMIN }).returning();
     const roleId = (role as { id: number }).id;
     roleIds.set(name, roleId);
     const ruleFn = ROLE_RULES[name];
@@ -181,7 +162,7 @@ export async function seed(opts: SeedOptions = {}): Promise<{ orgId: number; adm
 
   const [admin] = await db.select().from(s.users).where(and(eq(s.users.orgId, orgId), eq(s.users.username, adminUsername)));
   if (!admin) {
-    await db.insert(s.users).values({ orgId, username: adminUsername, fullName: 'System Administrator', passwordHash: await hashPassword(adminPassword), roleId: roleIds.get('Super Admin') as number });
+    await db.insert(s.users).values({ orgId, username: adminUsername, fullName: 'System Administrator', passwordHash: await hashPassword(adminPassword), roleId: roleIds.get(SUPER_ADMIN) as number });
   }
 
   await db.insert(s.settings).values([

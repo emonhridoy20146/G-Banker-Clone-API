@@ -1,6 +1,6 @@
 import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
-import { env } from '../../config/env.js';
+import { env, LEGACY_APP_NAME } from '../../config/env.js';
 import { db } from '../../db/client.js';
 import { auditTrail, employeeOfficeMap, employees, files, offices, organizations, refreshTokens, roles, users } from '../../db/schema/index.js';
 import { accessTtlSeconds, hashPassword, hashToken, newRefreshToken, signAccessToken, verifyPassword } from '../../lib/auth.js';
@@ -152,6 +152,9 @@ export async function logout(rawToken: string): Promise<void> {
   await db.update(refreshTokens).set({ revokedAt: new Date() }).where(eq(refreshTokens.tokenHash, hashToken(rawToken)));
 }
 
+/** Title shown in the top bar: the organisation's own, never the old placeholder product name. */
+const titleOf = (stored: string | null | undefined): string => (stored && stored !== LEGACY_APP_NAME ? stored : env.APP_NAME);
+
 export async function me(ctx: Ctx) {
   const [user] = await db.select().from(users).where(eq(users.id, ctx.userId));
   if (!user) throw unauthenticated();
@@ -171,7 +174,7 @@ export async function me(ctx: Ctx) {
       id: org?.id,
       name: org?.name,
       nameBn: org?.nameBn,
-      appTitle: org?.appTitle ?? env.APP_NAME,
+      appTitle: titleOf(org?.appTitle),
       logoUrl,
       copyright: `Copyright © ${org?.name ?? env.APP_NAME} ${new Date().getFullYear()}`,
     },

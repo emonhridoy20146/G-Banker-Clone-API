@@ -4,6 +4,10 @@ import { z } from 'zod';
 const DEFAULT_PORT = 4000;
 const MIN_SECRET_LENGTH = 16;
 const DEFAULT_REFRESH_DAYS = 7;
+/** The organisation's own name, shown as the site name. */
+export const SITE_NAME = 'Ashar Alo Sarvik Gram Unnoyon Somobay Somiti Limited';
+/** The placeholder product name used before the organisation chose its own. */
+export const LEGACY_APP_NAME = 'MicroFin Banker';
 /**
  * A Postgres connection string that asks for TLS.
  * Example: "postgres://u:p@host/db?sslmode=require" matches; "postgres://u:p@localhost/db" does not.
@@ -14,7 +18,8 @@ const SSL_REQUIRED = /sslmode=require/;
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().default(DEFAULT_PORT),
-  APP_NAME: z.string().default('Ashar Alo Sarvik Gram Unnoyon Somobay Somiti Limited'),
+  // An old .env may still carry the placeholder product name; the organisation's own name replaces it.
+  APP_NAME: z.string().default(SITE_NAME).transform((name) => (name === LEGACY_APP_NAME ? SITE_NAME : name)),
   CORS_ORIGINS: z.string().default('http://localhost:3000'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   DATABASE_SSL: z.string().default('false'),
@@ -34,7 +39,7 @@ const schema = z.object({
   S3_PUBLIC_URL: z.string().optional(),
   SEED_ADMIN_USERNAME: z.string().default('admin'),
   SEED_ADMIN_PASSWORD: z.string().default(''),
-  SEED_ORG_NAME: z.string().default('Demo Samity Ltd.'),
+  SEED_ORG_NAME: z.string().default(SITE_NAME),
 });
 
 const parsed = schema.safeParse(process.env);
