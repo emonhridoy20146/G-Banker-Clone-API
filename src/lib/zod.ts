@@ -38,6 +38,7 @@ export const zDecimal = (scale = MONEY_SCALE, allowNegative = false) =>
     .refine((v) => allowNegative || Number(v) >= 0, 'Must not be negative');
 export const zMoney = zDecimal(MONEY_SCALE);
 
+const SESSION_OFFICE_KEY = 'officeId';
 const AUDIT = new Set(['id', 'orgId', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy']);
 
 /** Field schema for each Drizzle column type; anything else is trimmed text. */
@@ -68,7 +69,8 @@ export interface AutoSchemaOptions {
 
 /**
  * Builds a Zod object schema from a Drizzle table: one field per column (camelCase key), typed from the
- * column type. Audit columns and `orgId` are never accepted from the client.
+ * column type. Audit columns and `orgId` are never accepted from the client. `officeId` is always optional: many
+ * forms have no office field, and the CRUD layer then uses the session office (create) or keeps the row's (update).
  */
 export function autoSchema(table: PgTable, opts: AutoSchemaOptions = {}) {
   const omit = new Set([...(opts.omit ?? []), ...AUDIT]);
@@ -77,9 +79,9 @@ export function autoSchema(table: PgTable, opts: AutoSchemaOptions = {}) {
     if (override) return override;
     const scale = (col as unknown as { scale?: number }).scale ?? MONEY_SCALE;
     const field = FIELD_OF_TYPE[col.columnType]?.(scale) ?? z.string().trim();
-    const required = opts.required?.includes(key) || (col.notNull && !col.hasDefault && !opts.optional?.includes(key));
+    const required = opts.required?.includes(key) || (col.notNull && !col.hasDefault && key !== SESSION_OFFICE_KEY && !opts.optional?.includes(key));
     if (required) return col.columnType === 'PgText' ? (field as z.ZodString).min(1, 'Required') : field;
-    // NOT NULL with a default: optional, but null/empty means "use the default".
+    // NOT NULL but optional (it has a default, or the server fills it): null/empty means "not given".
     if (col.notNull) return z.preprocess((v) => (v === '' || v === null ? undefined : v), field.optional());
     return z.preprocess(emptyToNull, field.nullable()).optional();
   };

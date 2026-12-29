@@ -3573,7 +3573,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "budgetYear",
                   "accountId"
                 ]
@@ -3875,7 +3874,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "budgetYear",
                   "accountId"
                 ]
@@ -4396,7 +4394,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "name"
                 ]
               }
@@ -4860,7 +4857,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "name"
                 ]
               }
@@ -7048,7 +7044,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "accountId",
                   "voucherType",
                   "aisDate"
@@ -7379,7 +7374,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "accountId",
                   "voucherType",
                   "aisDate"
@@ -7701,7 +7695,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "misDate"
                 ]
               }
@@ -8120,7 +8113,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "misDate"
                 ]
               }
@@ -9182,7 +9174,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "code",
                   "name",
                   "address",
@@ -9525,7 +9516,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "code",
                   "name",
                   "address",
@@ -11069,7 +11059,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "code",
                   "formationDate"
                 ]
@@ -11346,7 +11335,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "code",
                   "formationDate"
                 ]
@@ -18938,7 +18926,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "transactionDate"
                 ]
               }
@@ -19246,7 +19233,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "transactionDate"
                 ]
               }
@@ -19517,7 +19503,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "trainingDate"
                 ]
               }
@@ -19887,7 +19872,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "trainingDate"
                 ]
               }
@@ -20157,7 +20141,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "activityDate"
                 ]
               }
@@ -20526,7 +20509,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "activityDate"
                 ]
               }
@@ -21676,7 +21658,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "centerId",
                   "memberId",
                   "stockId",
@@ -21969,7 +21950,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "centerId",
                   "memberId",
                   "stockId",
@@ -22154,7 +22134,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "lotNo"
                 ]
               }
@@ -22353,7 +22332,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "lotNo"
                 ]
               }
@@ -29129,7 +29107,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "particularId"
                 ]
               }
@@ -29440,7 +29417,6 @@
                   }
                 },
                 "required": [
-                  "officeId",
                   "particularId"
                 ]
               }
@@ -30938,10 +30914,7 @@
                       "null"
                     ]
                   }
-                },
-                "required": [
-                  "officeId"
-                ]
+                }
               }
             }
           }
@@ -31272,10 +31245,7 @@
                       "null"
                     ]
                   }
-                },
-                "required": [
-                  "officeId"
-                ]
+                }
               }
             }
           }
